@@ -31,6 +31,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
+import {
+  buildSceneLiveBundle,
+  compositeSceneToRgba,
+  extractSceneLayerTexture,
+} from './scene-puppet.mjs';
 
 export const MAX_DECOMPRESSED_BYTES = 256 * 1024 * 1024;
 export const MAX_PKG_ENTRY_BYTES = 512 * 1024 * 1024;
@@ -1653,26 +1658,78 @@ export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
   ];
 
   if (cacheDir && containerHash) {
-    for (const item of cachedExts) {
-      const p = join(cacheDir, 'scene-media', `${containerHash}.img.v2.${previewTag}${item.ext}`);
-      if (existsSync(p)) {
-        try {
-          const st = statSync(p);
-          if (st.isFile() && st.size >= 64) {
-            return { kind: 'file', absPath: p, mime: item.mime, cached: true };
-          }
-        } catch { /* ignore */ }
+    for (const verTag of ['v3', 'v2']) {
+      for (const item of cachedExts) {
+        const p = join(cacheDir, 'scene-media', `${containerHash}.img.${verTag}.${previewTag}${item.ext}`);
+        if (existsSync(p)) {
+          try {
+            const st = statSync(p);
+            if (st.isFile() && st.size >= 64) {
+              return { kind: 'file', absPath: p, mime: item.mime, cached: true };
+            }
+          } catch { /* ignore */ }
+        }
       }
     }
   }
 
   const info = inspectSceneContainerInternal(fileOrDirAbs, true);
+  const manifest = inspectSceneManifestLayers(fileOrDirAbs, info._pkgEntries || null);
+  const isCustomShaderOnly =
+    manifest.hasManifest &&
+    manifest.customShaderTexPaths.size > 0 &&
+    manifest.standardShaderTexPaths.size === 0;
+
+  // Issue #24: Multi-layer scene compositing & Frame-0 puppet (.mdl) skinning rasterizer
+  // Skip when the scene exclusively uses custom shaders (cannot be evaluated on CPU;
+  // preserve preview.jpg / opaque base_bg fallback semantics tested by S3-08).
+  if (!isCustomShaderOnly) {
+    try {
+      const composited = compositeSceneToRgba(fileOrDirAbs, {
+        parsePkgFile,
+        readPkgFileEntry,
+        decodeTexImageCandidate,
+        preloadedPkgEntries: info._pkgEntries || null,
+      });
+      if (composited && composited.rgba && composited.width > 0 && composited.height > 0) {
+        const pngBytes = encodeRgbaToPng(composited.rgba, composited.width, composited.height);
+        if (pngBytes && pngBytes.byteLength >= 64) {
+          if (cacheDir && containerHash) {
+            const outPath = join(cacheDir, 'scene-media', `${containerHash}.img.v3.${previewTag}.png`);
+            if (persistBufferAtomically(outPath, pngBytes)) {
+              return {
+                kind: 'file',
+                absPath: outPath,
+                mime: 'image/png',
+                width: composited.width,
+                height: composited.height,
+                composited: true,
+                drawnLayers: composited.drawnLayers,
+                puppetCount: composited.puppetCount,
+                cached: false,
+              };
+            }
+          }
+          return {
+            kind: 'buffer',
+            bytes: pngBytes,
+            mime: 'image/png',
+            width: composited.width,
+            height: composited.height,
+            composited: true,
+            drawnLayers: composited.drawnLayers,
+            puppetCount: composited.puppetCount,
+          };
+        }
+      }
+    } catch { /* fall back to single-texture selector */ }
+  }
+
   const candidates = Array.isArray(info.imageCandidates) && info.imageCandidates.length > 0
     ? info.imageCandidates
     : (info.hasImage && info.imageSource ? [info.imageSource] : []);
   if (candidates.length === 0) return null;
 
-  const manifest = inspectSceneManifestLayers(fileOrDirAbs, info._pkgEntries || null);
   let best = null;
   let bestTransparentFallback = null;
 
@@ -1759,6 +1816,36 @@ export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
     width: extracted.width,
     height: extracted.height,
   };
+}
+
+/**
+ * Extract a WebGL2 live-rendering bundle (layers + parsed MDLV/MDLS/MDLA puppet meshes, bones & animations).
+ */
+export function extractSceneLiveBundle(fileOrDirAbs) {
+  try {
+    return buildSceneLiveBundle(fileOrDirAbs, {
+      parsePkgFile,
+      readPkgFileEntry,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extract a single layer texture (`.tex`) from a Scene container as PNG/JPEG/WebP bytes for `/scene-tex/`.
+ */
+export function extractSceneLayerTexturePayload(fileOrDirAbs, texRel) {
+  try {
+    return extractSceneLayerTexture(fileOrDirAbs, texRel, {
+      parsePkgFile,
+      readPkgFileEntry,
+      decodeTexImageCandidate,
+      materializeDecodedTexImage,
+    });
+  } catch {
+    return null;
+  }
 }
 
 /** Extract packaged audio bytes (persisted to `<cacheDir>/scene-media/<hash>-audio<ext>` when `cacheDir` is set). */

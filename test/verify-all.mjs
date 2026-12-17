@@ -9398,6 +9398,176 @@ async function main() {
     return 'web-shim audioConfig/we-lifecycle + detached play() + author-mute preservation + live-scene isolation + media-server initial audio state verified';
   });
 
+  await check('S2-14: Issue #24 multi-layer scene compositing, timeOfDay skip, MDLV0023/MDLS0004/MDLA0006 puppet parser & WebGL2 `/scene-bundle`/`/scene-tex`/`/scene-live` routes', '@exec-mock-tests', async () => {
+    const { parseMdlPuppet, evaluatePuppetPose } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'src', 'engine', 'scene-puppet.mjs')).href
+    );
+    const { extractSceneImagePayload, extractSceneLiveBundle } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'src', 'engine', 'pkg-scene.mjs')).href
+    );
+    const { createMediaServer } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'src', 'engine', 'media-server.mjs')).href
+    );
+
+    // Helper: build minimal raw-RGBA8888 TEXV0005/TEXI0001/TEXB0001 buffer
+    function buildSolidTex(w, h, r, g, b, a) {
+      const chunks = [];
+      const pushStr = (s) => chunks.push(Buffer.from(`${s}\0`, 'ascii'));
+      const pushI32 = (v) => { const b4 = Buffer.alloc(4); b4.writeInt32LE(v, 0); chunks.push(b4); };
+      pushStr('TEXV0005');
+      pushStr('TEXI0001');
+      pushI32(0); // format RGBA8888
+      pushI32(0); // flags
+      pushI32(w); pushI32(h); // texW, texH
+      pushI32(w); pushI32(h); // imgW, imgH
+      pushI32(0); // unk
+      pushStr('TEXB0001');
+      pushI32(1); // imageCount
+      pushI32(1); // mipCount
+      pushI32(w); pushI32(h);
+      const rgba = Buffer.alloc(w * h * 4);
+      for (let i = 0; i < w * h * 4; i += 4) {
+        rgba[i] = r; rgba[i + 1] = g; rgba[i + 2] = b; rgba[i + 3] = a;
+      }
+      pushI32(rgba.length);
+      chunks.push(rgba);
+      return Buffer.concat(chunks);
+    }
+
+    // Helper: build synthetic MDLV0023 (80-byte stride) + MDLS0004 (2 bones) + MDLA0006 (2 anims + depth track)
+    function buildSyntheticMdl23() {
+      const parts = [];
+      const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32LE(v, 0); return b; };
+      const i32 = (v) => { const b = Buffer.alloc(4); b.writeInt32LE(v, 0); return b; };
+      const f32 = (v) => { const b = Buffer.alloc(4); b.writeFloatLE(v, 0); return b; };
+      const u16 = (v) => { const b = Buffer.alloc(2); b.writeUInt16LE(v, 0); return b; };
+      const cstr = (s) => Buffer.from(`${s}\0`, 'utf8');
+
+      // MDLV0023 header + 4 vertices (80 bytes each) + 2 triangles (6 u16)
+      parts.push(cstr('MDLV0023'), u32(0x01800009), u32(1), u32(1), cstr('materials/char.json'), u32(0), u32(0x01800009));
+      const verts = [
+        [-20, -20, 0, 1, 1.0, 0, 1],
+        [20, -20, 0, 1, 1.0, 1, 1],
+        [20, 20, 0, 1, 1.0, 1, 0],
+        [-20, 20, 0, 1, 1.0, 0, 0],
+      ];
+      parts.push(u32(verts.length * 80));
+      for (const [x, y, z, bi, bw, u, v] of verts) {
+        const vb = Buffer.alloc(80);
+        vb.writeFloatLE(x, 0); vb.writeFloatLE(y, 4); vb.writeFloatLE(z, 8);
+        vb.writeUInt32LE(bi, 12); vb.writeFloatLE(bw, 28);
+        vb.writeFloatLE(u, 72); vb.writeFloatLE(v, 76);
+        parts.push(vb);
+      }
+      parts.push(u32(12), u16(0), u16(1), u16(2), u16(0), u16(2), u16(3));
+
+      // MDLS0004 (2 bones: root bone 0 at (0,0,0), child bone 1 at (0,0,0))
+      const mdlsHeadIdx = parts.length;
+      parts.push(cstr('MDLS0004'), u32(0), u32(2));
+      for (let b = 0; b < 2; b += 1) {
+        const mat = Buffer.alloc(64);
+        mat.writeFloatLE(1, 0); mat.writeFloatLE(1, 20); mat.writeFloatLE(1, 40); mat.writeFloatLE(1, 60);
+        parts.push(cstr(`bone_${b}`), u32(1), i32(b === 0 ? -1 : 0), u32(64), mat, Buffer.from([0]));
+      }
+
+      // MDLA0006: anim 101 (non-additive, moves bone 1 to tx=+30, ty=+10) + dynamic depth track
+      const mdlaStart = Buffer.concat(parts).length;
+      parts[mdlsHeadIdx + 1] = u32(mdlaStart);
+      const mdlaHeadIdx = parts.length;
+      parts.push(cstr('MDLA0006'), u32(0), u32(1));
+      parts.push(u32(101), Buffer.from([0, 0, 0]), cstr('assemble'), cstr('loop'), f32(30), u32(2), u32(0), u32(2));
+      for (let b = 0; b < 2; b += 1) {
+        const frames = Buffer.alloc(2 * 36);
+        for (let f = 0; f < 2; f += 1) {
+          const o = f * 36;
+          frames.writeFloatLE(b === 1 ? 30 + f * 4 : 0, o);
+          frames.writeFloatLE(b === 1 ? 10 : 0, o + 4);
+          frames.writeFloatLE(0, o + 8);
+          frames.writeFloatLE(0, o + 12); frames.writeFloatLE(0, o + 16); frames.writeFloatLE(0, o + 20);
+          frames.writeFloatLE(1, o + 24); frames.writeFloatLE(1, o + 28); frames.writeFloatLE(1, o + 32);
+        }
+        parts.push(u32(b), u32(frames.length), frames);
+      }
+      // Dynamic depth offset track for bone 1: frame 0 -> +2.5, frame 1 -> -1.5
+      parts.push(u32(1), u32(1), u32(8), f32(2.5), f32(-1.5));
+      const fullBuf = Buffer.concat(parts);
+      fullBuf.writeUInt32LE(fullBuf.length, mdlaStart + 9);
+      return fullBuf;
+    }
+
+    // 1) Verify MDLV0023/MDLS0004/MDLA0006 parser & pose evaluator
+    const mdlBuf = buildSyntheticMdl23();
+    const parsedMdl = parseMdlPuppet(mdlBuf);
+    assert.ok(parsedMdl, 'parseMdlPuppet must parse synthetic MDLV0023+MDLS0004+MDLA0006');
+    assert.equal(parsedMdl.mdlvVersion, 23);
+    assert.equal(parsedMdl.mdlsVersion, 4);
+    assert.equal(parsedMdl.mdlaVersion, 6);
+    assert.equal(parsedMdl.mesh.vertexCount, 4);
+    assert.equal(parsedMdl.mesh.stride, 80);
+    assert.equal(parsedMdl.bones.length, 2);
+    assert.equal(parsedMdl.animations.length, 1);
+    const pose0 = evaluatePuppetPose(parsedMdl, [{ animation: 101, rate: 1, blend: 1, additive: false, visible: true }], 0);
+    assert.ok(Math.abs(pose0.skinMatrices[16 + 12] - 30) < 1e-4, `bone 1 frame-0 tx should be 30, got ${pose0.skinMatrices[28]}`);
+    assert.ok(Math.abs(pose0.boneDepths[1] - 2.5) < 1e-4, `bone 1 frame-0 depth should be 2.5, got ${pose0.boneDepths[1]}`);
+
+    // 2) Build loose multi-layer puppet scene directory (bg blue + puppet red + night timeOfDay black overlay)
+    const sceneDir = path.join(SCRATCH_ROOT, 's214-puppet-scene');
+    fs.mkdirSync(path.join(sceneDir, 'models'), { recursive: true });
+    fs.mkdirSync(path.join(sceneDir, 'materials'), { recursive: true });
+    fs.writeFileSync(path.join(sceneDir, 'materials', 'bg.tex'), buildSolidTex(16, 16, 20, 60, 180, 255));
+    fs.writeFileSync(path.join(sceneDir, 'materials', 'char.tex'), buildSolidTex(16, 16, 240, 40, 40, 255));
+    fs.writeFileSync(path.join(sceneDir, 'materials', 'night.tex'), buildSolidTex(16, 16, 0, 0, 0, 255));
+    fs.writeFileSync(path.join(sceneDir, 'models', 'char_puppet.mdl'), mdlBuf);
+    fs.writeFileSync(path.join(sceneDir, 'models', 'bg.json'), JSON.stringify({ material: 'materials/bg.json', width: 120, height: 80 }));
+    fs.writeFileSync(path.join(sceneDir, 'models', 'char.json'), JSON.stringify({ material: 'materials/char.json', puppet: 'models/char_puppet.mdl' }));
+    fs.writeFileSync(path.join(sceneDir, 'models', 'night.json'), JSON.stringify({ material: 'materials/night.json', width: 120, height: 80 }));
+    fs.writeFileSync(path.join(sceneDir, 'materials', 'bg.json'), JSON.stringify({ passes: [{ blending: 'normal', shader: 'genericimage2', textures: ['bg'] }] }));
+    fs.writeFileSync(path.join(sceneDir, 'materials', 'char.json'), JSON.stringify({ passes: [{ blending: 'translucent', shader: 'genericimage2', textures: ['char'] }] }));
+    fs.writeFileSync(path.join(sceneDir, 'materials', 'night.json'), JSON.stringify({ passes: [{ blending: 'translucent', shader: 'genericimage2', textures: ['night'] }] }));
+    fs.writeFileSync(path.join(sceneDir, 'scene.json'), JSON.stringify({
+      general: { orthogonalprojection: { width: 120, height: 80 }, clearcolor: '0 0 0' },
+      objects: [
+        { id: 1, name: 'bg', visible: true, image: 'models/bg.json', origin: '60 40 0', scale: '1 1 1', angles: '0 0 0', size: '120 80', alpha: 1 },
+        { id: 2, name: 'char', visible: true, image: 'models/char.json', origin: '60 40 0', scale: '1 1 1', angles: '0 0 0', alpha: 1, animationlayers: [{ animation: 101, rate: 1, blend: 1, additive: false, visible: true }] },
+        { id: 3, name: 'night_mask', visible: true, image: 'models/night.json', origin: '60 40 0', scale: '1 1 1', angles: '0 0 0', size: '120 80', alpha: { script: 'export function update(v) { return engine.timeOfDay > 0.7 ? 0.9 : 0; }', value: 0.9 } },
+      ],
+    }));
+
+    const imgRes = extractSceneImagePayload(sceneDir, { hasPreview: true });
+    assert.ok(imgRes && imgRes.bytes && imgRes.bytes.byteLength > 64, 'composited multi-layer puppet PNG must be produced');
+    assert.equal(imgRes.composited, true, 'must use multi-layer compositor');
+    assert.equal(imgRes.drawnLayers, 2, 'night timeOfDay layer must be skipped, leaving bg + puppet');
+    assert.equal(imgRes.puppetCount, 1);
+
+    const bundle = extractSceneLiveBundle(sceneDir);
+    assert.ok(bundle && bundle.layers.length === 2 && bundle.animatedPuppetCount === 1, 'live bundle must include bg + animated puppet');
+
+    // 3) Verify media-server /scene-bundle, /scene-tex & /scene-live WebGL2 output
+    const srvS214 = await createMediaServer({ getRuntimeContext: () => ({ config: { paused: false, sceneLiveFps: 30 }, wireProps: {} }) });
+    try {
+      srvS214.registerEntry({ id: 's214-puppet', kind: 'scene', title: 'Puppet Test', _fs: { sceneContainerAbs: sceneDir, hasSceneImage: true } });
+      const rBundle = await invokeServerInMemory(srvS214.server, { method: 'GET', url: '/scene-bundle/s214-puppet' });
+      assert.equal(rBundle.status, 200);
+      const bJson = JSON.parse(rBundle.text());
+      assert.equal(bJson.layers.length, 2);
+      assert.equal(bJson.textureUrls.length, 2);
+
+      const rTex = await invokeServerInMemory(srvS214.server, { method: 'GET', url: '/scene-tex/s214-puppet/1' });
+      assert.equal(rTex.status, 200);
+      assert.ok(rTex.headers['content-type'].includes('image/png'));
+
+      const rLive = await invokeServerInMemory(srvS214.server, { method: 'GET', url: '/scene-live/s214-puppet' });
+      assert.equal(rLive.status, 200);
+      const liveHtml = rLive.text();
+      assert.ok(liveHtml.includes('scene-bundle/s214-puppet'), '/scene-live must wire sceneBundleUrl');
+      assert.ok(liveHtml.includes('RGBA32F') && liveHtml.includes('texelFetch(uBoneTex'), '/scene-live must include WebGL2 RGBA32F GPU skinning shader');
+    } finally {
+      await srvS214.close();
+    }
+
+    return 'MDLV0023/MDLS0004/MDLA0006 + multi-layer composite + timeOfDay skip + WebGL2 /scene-bundle & /scene-tex verified';
+  });
+
   const latestLib = await engine.listLibrary({ refresh: false });
   libraryItems = Array.isArray(latestLib) ? latestLib : latestLib.items || [];
   mediaHttpServer =

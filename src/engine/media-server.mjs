@@ -29,6 +29,8 @@ import { createMp4VfsKit, createVirtualSegmentStream, probeMp4Metadata } from '.
 import {
   extractSceneAudioPayload,
   extractSceneImagePayload,
+  extractSceneLayerTexturePayload,
+  extractSceneLiveBundle,
   extractSceneVideoPayload,
 } from './pkg-scene.mjs';
 import {
@@ -1500,7 +1502,7 @@ export async function createMediaServer(opts = {}) {
       const cacheDir = cacheDirGetter();
       const hasPreview = Boolean(fsMeta.previewAbs);
       const payload = getCachedSceneBuffer(
-        `img2:${token}:${mtimeTag}:${cacheDir ? 'disk' : 'mem'}:${hasPreview ? 'p1' : 'p0'}`,
+        `img3:${token}:${mtimeTag}:${cacheDir ? 'disk' : 'mem'}:${hasPreview ? 'p1' : 'p0'}`,
         () => extractSceneImagePayload(fsMeta.sceneContainerAbs, { cacheDir, hasPreview }),
         { cacheNull: true, nullMeta: { mtimeTag, hasPreview } },
       );
@@ -1515,6 +1517,69 @@ export async function createMediaServer(opts = {}) {
       } else {
         sendJson(req, res, 404, { error: 'Empty scene image payload' });
       }
+      return;
+    }
+
+    if (route === 'scene-bundle') {
+      if (!fsMeta.sceneContainerAbs) {
+        sendJson(req, res, 404, { error: 'No scene container' });
+        return;
+      }
+      let mtimeTag = '0';
+      try { mtimeTag = String(Math.trunc(statSync(fsMeta.sceneContainerAbs).mtimeMs)); } catch { /* ignore */ }
+      const bundle = getCachedSceneBuffer(
+        `bundle:${token}:${mtimeTag}`,
+        () => extractSceneLiveBundle(fsMeta.sceneContainerAbs),
+        { cacheNull: true, nullMeta: { mtimeTag } },
+      );
+      if (!bundle) {
+        sendJson(req, res, 404, { error: 'No puppet scene bundle available' });
+        return;
+      }
+      const encToken = encodeURIComponent(token);
+      const texUrls = (bundle.textures || []).map((_, idx) => `../scene-tex/${encToken}/${idx}`);
+      sendJson(req, res, 200, { ...bundle, textureUrls: texUrls });
+      return;
+    }
+
+    if (route === 'scene-tex') {
+      if (!fsMeta.sceneContainerAbs) {
+        sendJson(req, res, 404, { error: 'No scene container' });
+        return;
+      }
+      const texIdx = Number.parseInt(parts[2] || '', 10);
+      if (!Number.isInteger(texIdx) || texIdx < 0) {
+        sendJson(req, res, 400, { error: 'Invalid texture index' });
+        return;
+      }
+      let mtimeTag = '0';
+      try { mtimeTag = String(Math.trunc(statSync(fsMeta.sceneContainerAbs).mtimeMs)); } catch { /* ignore */ }
+      const bundle = getCachedSceneBuffer(
+        `bundle:${token}:${mtimeTag}`,
+        () => extractSceneLiveBundle(fsMeta.sceneContainerAbs),
+        { cacheNull: true, nullMeta: { mtimeTag } },
+      );
+      const texRel = bundle && Array.isArray(bundle.textures) ? bundle.textures[texIdx] : '';
+      if (!texRel) {
+        sendJson(req, res, 404, { error: 'Scene layer texture not found' });
+        return;
+      }
+      const texPayload = getCachedSceneBuffer(
+        `stex:${token}:${mtimeTag}:${texIdx}`,
+        () => extractSceneLayerTexturePayload(fsMeta.sceneContainerAbs, texRel),
+      );
+      if (!texPayload || !texPayload.bytes) {
+        sendJson(req, res, 404, { error: 'Failed to decode scene layer texture' });
+        return;
+      }
+      serveBufferWithRange(
+        req,
+        res,
+        texPayload.bytes,
+        texPayload.mime || 'image/png',
+        `"st-${token}-${mtimeTag}-${texIdx}"`,
+        { cacheControl: 'public, max-age=86400' },
+      );
       return;
     }
 
@@ -1584,6 +1649,7 @@ export async function createMediaServer(opts = {}) {
       const html = buildLiveSceneHtml(entry, cfg, {
         sceneVideoUrl: entry.sceneVideoUrl ? `../scene-video/${encToken}` : '',
         sceneImageUrl: entry.sceneImageUrl ? `../scene-image/${encToken}` : '',
+        sceneBundleUrl: !entry.sceneVideoUrl && fsMeta.sceneContainerAbs ? `../scene-bundle/${encToken}` : '',
         thumbUrl: entry.thumbUrl ? `../preview/${encToken}` : '',
         audioUrl: entry.audioUrl ? (fsMeta.hasSceneAudio ? `../scene-audio/${encToken}` : `../audio/${encToken}`) : '',
       });
@@ -1640,7 +1706,7 @@ export async function createMediaServer(opts = {}) {
           : cfg.videoAudioEnabled != null
             ? !cfg.videoAudioEnabled
             : cfg.muted !== false;
-        const volume = Number.isFinite(Number(cfg.volume))
+        const volume = cfg.volume != null && cfg.volume !== '' && Number.isFinite(Number(cfg.volume))
           ? Math.max(0, Math.min(1, Number(cfg.volume)))
           : 0.5;
         const injected = injectWebWallpaperHtml(rawHtml, {
