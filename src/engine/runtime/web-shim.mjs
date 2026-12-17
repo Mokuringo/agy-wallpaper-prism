@@ -86,6 +86,11 @@ export function buildWebShimScript(seedProps = {}, options = {}) {
     ? Math.min(120, Math.max(5, Math.round(Number(options.fps))))
     : 30;
   const initialPaused = Boolean(options.paused);
+  const initialMuted = options.muted !== undefined ? Boolean(options.muted) : true;
+  const initialVolume = Number.isFinite(Number(options.volume))
+    ? Math.min(1, Math.max(0, Number(options.volume)))
+    : 0.5;
+  const manageMediaAudio = Boolean(options.manageMediaAudio);
   const serializedSeed = safeInlineJson(seedProps);
 
   return `(function () {
@@ -96,6 +101,8 @@ export function buildWebShimScript(seedProps = {}, options = {}) {
     props: ${serializedSeed},
     fps: ${initialFps},
     paused: ${initialPaused},
+    muted: ${initialMuted},
+    volume: ${initialVolume},
     occluded: false,
     audioCallbacks: [],
     audioTimer: null,
@@ -103,6 +110,119 @@ export function buildWebShimScript(seedProps = {}, options = {}) {
     externalAudioUntil: 0,
     listener: window.wallpaperPropertyListener || null
   };
+
+  function clamp01(v) {
+    var n = Number(v);
+    return isFinite(n) ? Math.min(1, Math.max(0, n)) : 1;
+  }
+
+  var manageMediaAudio = ${manageMediaAudio};
+  var trackedMediaRefs = [];
+  var trackedMediaSet = typeof WeakSet === 'function' ? new WeakSet() : null;
+  var hasWeakRef = typeof WeakRef === 'function';
+  var mediaProto = typeof HTMLMediaElement !== 'undefined' ? HTMLMediaElement.prototype : null;
+  var origVolDesc = mediaProto ? Object.getOwnPropertyDescriptor(mediaProto, 'volume') : null;
+  var origMutedDesc = mediaProto ? Object.getOwnPropertyDescriptor(mediaProto, 'muted') : null;
+  var origPlayFn = mediaProto && typeof mediaProto.play === 'function' ? mediaProto.play : null;
+
+  function trackMediaEl(el) {
+    if (!el || typeof el !== 'object') return;
+    if (trackedMediaSet) {
+      if (trackedMediaSet.has(el)) return;
+      trackedMediaSet.add(el);
+      if (hasWeakRef) {
+        trackedMediaRefs.push(new WeakRef(el));
+      } else {
+        if (trackedMediaRefs.length >= 256) trackedMediaRefs.shift();
+        trackedMediaRefs.push(el);
+      }
+      return;
+    }
+    if (trackedMediaRefs.indexOf(el) !== -1) return;
+    if (trackedMediaRefs.length >= 256) trackedMediaRefs.shift();
+    trackedMediaRefs.push(el);
+  }
+
+  function applyMediaAudio(el) {
+    if (!manageMediaAudio || !el || !origVolDesc || !origMutedDesc) return;
+    try {
+      trackMediaEl(el);
+      var authorVol = el.__weAuthorVol !== undefined ? el.__weAuthorVol : origVolDesc.get.call(el);
+      var authorMuted = el.__weAuthorMuted !== undefined ? el.__weAuthorMuted : origMutedDesc.get.call(el);
+      el.__weAuthorVol = clamp01(authorVol);
+      el.__weAuthorMuted = Boolean(authorMuted);
+      var effMuted = Boolean(el.__weAuthorMuted || state.muted || state.volume <= 0.005);
+      var effVol = clamp01(el.__weAuthorVol * state.volume);
+      origVolDesc.set.call(el, effVol);
+      origMutedDesc.set.call(el, effMuted);
+    } catch (_) {}
+  }
+
+  function applyAllMediaAudio() {
+    if (!manageMediaAudio) return;
+    var writeIdx = 0;
+    for (var j = 0; j < trackedMediaRefs.length; j++) {
+      var ref = trackedMediaRefs[j];
+      var el = hasWeakRef && ref && typeof ref.deref === 'function' ? ref.deref() : ref;
+      if (!el) continue;
+      trackedMediaRefs[writeIdx++] = ref;
+      applyMediaAudio(el);
+    }
+    trackedMediaRefs.length = writeIdx;
+    if (typeof document !== 'undefined' && document.querySelectorAll) {
+      var list = document.querySelectorAll('audio, video');
+      for (var i = 0; i < list.length; i++) applyMediaAudio(list[i]);
+    }
+  }
+
+  if (manageMediaAudio && mediaProto) {
+    if (origVolDesc && origVolDesc.configurable && origMutedDesc && origMutedDesc.configurable) {
+      try {
+        Object.defineProperty(mediaProto, 'volume', {
+          configurable: true,
+          enumerable: true,
+          get: function () {
+            return this.__weAuthorVol !== undefined ? this.__weAuthorVol : origVolDesc.get.call(this);
+          },
+          set: function (v) {
+            this.__weAuthorVol = clamp01(v);
+            applyMediaAudio(this);
+          }
+        });
+        Object.defineProperty(mediaProto, 'muted', {
+          configurable: true,
+          enumerable: true,
+          get: function () {
+            return this.__weAuthorMuted !== undefined ? this.__weAuthorMuted : origMutedDesc.get.call(this);
+          },
+          set: function (m) {
+            this.__weAuthorMuted = Boolean(m);
+            applyMediaAudio(this);
+          }
+        });
+      } catch (_) {}
+    }
+    if (origPlayFn && !origPlayFn.__weAudioWrapped) {
+      try {
+        var wrappedPlay = function weAudioManagedPlay() {
+          applyMediaAudio(this);
+          return origPlayFn.apply(this, arguments);
+        };
+        wrappedPlay.__weAudioWrapped = true;
+        mediaProto.play = wrappedPlay;
+      } catch (_) {}
+    }
+    if (typeof document !== 'undefined') {
+      var onMediaEvent = function (ev) {
+        if (ev && ev.target && typeof HTMLMediaElement !== 'undefined' && ev.target instanceof HTMLMediaElement) {
+          applyMediaAudio(ev.target);
+        }
+      };
+      document.addEventListener('loadstart', onMediaEvent, true);
+      document.addEventListener('play', onMediaEvent, true);
+      document.addEventListener('DOMContentLoaded', applyAllMediaAudio, { once: true });
+    }
+  }
 
   function cloneProps(src) {
     var out = {};
@@ -298,6 +418,12 @@ export function buildWebShimScript(seedProps = {}, options = {}) {
     } catch (_) {}
   };
 
+  window.__weSetAudioConfig = function (muted, volume) {
+    if (typeof muted === 'boolean') state.muted = muted;
+    if (typeof volume === 'number' && isFinite(volume)) state.volume = clamp01(volume);
+    applyAllMediaAudio();
+  };
+
   window.addEventListener('message', function (event) {
     var msg = event && event.data;
     if (!msg || msg.source !== 'agy-prism-stage') return;
@@ -306,6 +432,15 @@ export function buildWebShimScript(seedProps = {}, options = {}) {
     else if (msg.type === 'pause') window.__weSetPaused(Boolean(msg.paused));
     else if (msg.type === 'occlusion') window.__weSetOcclusion(Boolean(msg.occluded));
     else if (msg.type === 'fps') window.__weSetFps(msg.fps);
+    else if (msg.type === 'audioConfig') window.__weSetAudioConfig(msg.muted, msg.volume);
+    else if (msg.type === 'we-lifecycle') {
+      if (typeof msg.paused === 'boolean' && Boolean(msg.paused) !== state.paused) {
+        window.__weSetPaused(msg.paused);
+      }
+      if (typeof msg.muted === 'boolean' || typeof msg.volume === 'number') {
+        window.__weSetAudioConfig(msg.muted, msg.volume);
+      }
+    }
     else if (msg.type === 'pointer' && msg.pointer) window.__wePushPointer(msg.pointer);
     else if (msg.type === 'audio' && msg.bins) window.__wePushAudio(msg.bins);
   });
@@ -316,7 +451,10 @@ export function buildWebShimScript(seedProps = {}, options = {}) {
  * Injects `<base href>`, `window.__weFocusGuard`, and the Wallpaper Engine Web API shim
  * into an HTML wallpaper document before any author script runs.
  */
-export function injectWebWallpaperHtml(rawHtml, { baseHref = '', seedProps = {}, fps = 30, paused = false } = {}) {
+export function injectWebWallpaperHtml(
+  rawHtml,
+  { baseHref = '', seedProps = {}, fps = 30, paused = false, muted = true, volume = 0.5, manageMediaAudio = true } = {},
+) {
   const html = typeof rawHtml === 'string' ? rawHtml : String(rawHtml ?? '');
   const hasBase = /<base\s/i.test(html);
   const hasViewport = /<meta\s[^>]*name\s*=\s*["']?viewport/i.test(html);
@@ -326,7 +464,7 @@ export function injectWebWallpaperHtml(rawHtml, { baseHref = '', seedProps = {},
     baseTag,
     viewportTag,
     `<script data-agy-prism="focus-guard">${buildFocusGuardScript()}</script>`,
-    `<script data-agy-prism="we-shim">${buildWebShimScript(seedProps, { fps, paused })}</script>`,
+    `<script data-agy-prism="we-shim">${buildWebShimScript(seedProps, { fps, paused, muted, volume, manageMediaAudio })}</script>`,
   ].filter(Boolean).join('\n');
 
   const headMatch = /<head(?:\s[^>]*)?>/i.exec(html);

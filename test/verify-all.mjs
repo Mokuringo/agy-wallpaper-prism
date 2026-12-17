@@ -9219,6 +9219,185 @@ async function main() {
     language: 'zh',
   });
 
+  await check('S2-13: Web wallpaper audio control (`web-shim` `audioConfig`/`we-lifecycle`, detached `play()` interception, `media-server` initial `muted`/`volume` & live-scene non-regression)', '@exec-mock-tests', async () => {
+    const { buildWebShimScript, injectWebWallpaperHtml, buildLiveSceneHtml } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'src', 'engine', 'runtime', 'web-shim.mjs')).href
+    );
+    const { createMediaServer } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'src', 'engine', 'media-server.mjs')).href
+    );
+
+    // 1) VM verification of manageMediaAudio: true (third-party Web wallpapers)
+    function createMediaVmEnv() {
+      class FakeHTMLMediaElement {
+        constructor(inDom = false) {
+          this._vol = 1;
+          this._muted = false;
+          this._playCount = 0;
+          this._inDom = inDom;
+        }
+        get volume() { return this._vol; }
+        set volume(v) { this._vol = v; }
+        get muted() { return this._muted; }
+        set muted(m) { this._muted = m; }
+        play() {
+          this._playCount += 1;
+          return Promise.resolve();
+        }
+      }
+      const domMedia = [];
+      const winListeners = new Map();
+      const docListeners = new Map();
+      const doc = {
+        readyState: 'complete',
+        hidden: false,
+        querySelectorAll(sel) {
+          return sel.includes('audio') ? domMedia.slice() : [];
+        },
+        addEventListener(type, fn) {
+          if (!docListeners.has(type)) docListeners.set(type, []);
+          docListeners.get(type).push(fn);
+        },
+      };
+      const win = {
+        innerWidth: 1280,
+        innerHeight: 720,
+        document: doc,
+        HTMLMediaElement: FakeHTMLMediaElement,
+        addEventListener(type, fn) {
+          if (!winListeners.has(type)) winListeners.set(type, []);
+          winListeners.get(type).push(fn);
+        },
+      };
+      win.window = win;
+      const dispatchMessage = (data) => {
+        for (const fn of winListeners.get('message') || []) fn({ data });
+      };
+      return { FakeHTMLMediaElement, domMedia, doc, win, dispatchMessage };
+    }
+
+    const env = createMediaVmEnv();
+    const shimCode = buildWebShimScript({}, { fps: 30, paused: false, muted: true, volume: 0.4, manageMediaAudio: true });
+    vm.runInNewContext(shimCode, {
+      window: env.win,
+      document: env.doc,
+      HTMLMediaElement: env.FakeHTMLMediaElement,
+      setTimeout,
+      clearTimeout,
+      setInterval,
+      clearInterval,
+      WeakSet,
+      WeakRef,
+      console,
+    });
+
+    const pauseCalls = [];
+    env.win.wallpaperPropertyListener = { setPaused: (p) => pauseCalls.push(Boolean(p)) };
+
+    // DOM audio element where author sets volume/muted
+    const domAudio = new env.FakeHTMLMediaElement(true);
+    env.domMedia.push(domAudio);
+    domAudio.volume = 0.8;
+    domAudio.muted = false;
+    assert.equal(domAudio.volume, 0.8, 'volume getter must preserve author volume');
+    assert.equal(domAudio.muted, false, 'muted getter must preserve author muted state');
+    assert.ok(Math.abs(domAudio._vol - 0.32) < 1e-6, `expected scaled backing volume 0.32, got ${domAudio._vol}`);
+    assert.equal(domAudio._muted, true, 'master mute must mute backing media element');
+
+    // Detached new Audio() that only calls play() without setting volume/muted
+    const detachedAudio = new env.FakeHTMLMediaElement(false);
+    detachedAudio.play();
+    assert.equal(detachedAudio._playCount, 1);
+    assert.ok(Math.abs(detachedAudio._vol - 0.4) < 1e-6, `detached play() should apply initial volume 0.4, got ${detachedAudio._vol}`);
+    assert.equal(detachedAudio._muted, true, 'detached play() should apply initial mute');
+
+    // Author-muted element must stay muted even when master unmutes
+    const authorMuted = new env.FakeHTMLMediaElement(true);
+    env.domMedia.push(authorMuted);
+    authorMuted.volume = 0.9;
+    authorMuted.muted = true;
+
+    // Unmute & update volume via audioConfig postMessage
+    env.dispatchMessage({ source: 'agy-prism-stage', type: 'audioConfig', muted: false, volume: 0.5 });
+    assert.ok(Math.abs(domAudio._vol - 0.4) < 1e-6, `expected 0.8 * 0.5 = 0.4, got ${domAudio._vol}`);
+    assert.equal(domAudio._muted, false, 'domAudio should unmute on audioConfig');
+    assert.ok(Math.abs(detachedAudio._vol - 0.5) < 1e-6, `expected detached 1 * 0.5 = 0.5, got ${detachedAudio._vol}`);
+    assert.equal(detachedAudio._muted, false, 'detachedAudio should unmute on audioConfig');
+    assert.equal(authorMuted._muted, true, 'author-muted element must stay muted when master unmutes');
+
+    // Near-zero volume floor should mute backing element
+    env.dispatchMessage({ source: 'agy-prism-stage', type: 'audioConfig', muted: false, volume: 0.004 });
+    assert.equal(domAudio._muted, true, 'volume <= 0.005 should enforce muted');
+
+    // we-lifecycle updates paused (without duplicate callback) and audio
+    pauseCalls.length = 0;
+    env.dispatchMessage({ source: 'agy-prism-stage', type: 'pause', paused: true });
+    env.dispatchMessage({ source: 'agy-prism-stage', type: 'we-lifecycle', paused: true, muted: true, volume: 0 });
+    assert.deepEqual(pauseCalls, [true], 'pause + matching we-lifecycle must not fire duplicate setPaused');
+    assert.equal(domAudio._muted, true);
+    assert.equal(domAudio._vol, 0);
+    assert.equal(detachedAudio._muted, true);
+    assert.equal(detachedAudio._vol, 0);
+
+    // 2) Live scene non-regression: buildLiveSceneHtml must NOT intercept HTMLMediaElement.prototype
+    const liveHtml = buildLiveSceneHtml({ id: 's213-live' }, { muted: false, volume: 0.6 }, { sceneImageUrl: '../scene-image/s213' });
+    const shimMatch = /<script data-agy-prism="we-shim">([\s\S]*?)<\/script>/.exec(liveHtml);
+    assert.ok(shimMatch, 'buildLiveSceneHtml must embed we-shim script');
+    const liveEnv = createMediaVmEnv();
+    const origLivePlay = liveEnv.FakeHTMLMediaElement.prototype.play;
+    vm.runInNewContext(shimMatch[1], {
+      window: liveEnv.win,
+      document: liveEnv.doc,
+      HTMLMediaElement: liveEnv.FakeHTMLMediaElement,
+      setTimeout,
+      clearTimeout,
+      setInterval,
+      clearInterval,
+      WeakSet,
+      WeakRef,
+      console,
+    });
+    assert.equal(liveEnv.FakeHTMLMediaElement.prototype.play, origLivePlay, 'buildLiveSceneHtml shim must not wrap HTMLMediaElement.prototype.play');
+    const liveVid = new liveEnv.FakeHTMLMediaElement(true);
+    liveVid.volume = 0.6;
+    liveVid.muted = false;
+    assert.equal(liveVid._vol, 0.6, 'buildLiveSceneHtml must not double-scale volume');
+    assert.equal(liveVid._muted, false, 'buildLiveSceneHtml must not override muted');
+
+    // 3) media-server /web/<token>/index.html initial muted & volume injection
+    const tmpWebDir = path.join(SCRATCH_ROOT, 's213-web-audio');
+    fs.mkdirSync(tmpWebDir, { recursive: true });
+    const tmpWebHtml = path.join(tmpWebDir, 'index.html');
+    fs.writeFileSync(tmpWebHtml, '<!doctype html><html><head></head><body><audio id="bgm"></audio></body></html>', 'utf8');
+    let activeCfg = { muted: false, audioEnabled: true, volume: 0.35, paused: false, fpsCap: 30 };
+    const srvS213 = await createMediaServer({
+      getRuntimeContext: () => ({ config: activeCfg, wireProps: {} }),
+    });
+    try {
+      srvS213.registerFile('s213-web', tmpWebHtml, 'web');
+      const rUnmuted = await invokeServerInMemory(srvS213.server, { method: 'GET', url: '/web/s213-web/index.html' });
+      assert.equal(rUnmuted.status, 200);
+      const htmlUnmuted = rUnmuted.text();
+      assert.ok(htmlUnmuted.includes('muted: false,'), 'unmuted config must inject muted: false');
+      assert.ok(htmlUnmuted.includes('volume: 0.35,'), 'config volume 0.35 must be injected');
+      assert.ok(htmlUnmuted.includes('var manageMediaAudio = true;'), 'web wallpaper must enable manageMediaAudio');
+
+      activeCfg = { muted: false, audioEnabled: false, volume: 0.8, paused: false, fpsCap: 30 };
+      const rMuted = await invokeServerInMemory(srvS213.server, { method: 'GET', url: '/web/s213-web/index.html' });
+      assert.equal(rMuted.status, 200);
+      const htmlMuted = rMuted.text();
+      assert.ok(htmlMuted.includes('muted: true,'), 'audioEnabled: false must inject muted: true');
+      assert.ok(htmlMuted.includes('volume: 0.8,'), 'config volume 0.8 must be injected');
+
+      const injectedDirect = injectWebWallpaperHtml('<html><head></head><body></body></html>', { muted: false, volume: 0.75 });
+      assert.ok(injectedDirect.includes('muted: false,') && injectedDirect.includes('volume: 0.75,'));
+    } finally {
+      await srvS213.close();
+    }
+
+    return 'web-shim audioConfig/we-lifecycle + detached play() + author-mute preservation + live-scene isolation + media-server initial audio state verified';
+  });
+
   const latestLib = await engine.listLibrary({ refresh: false });
   libraryItems = Array.isArray(latestLib) ? latestLib : latestLib.items || [];
   mediaHttpServer =

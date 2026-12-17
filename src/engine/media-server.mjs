@@ -1635,11 +1635,21 @@ export async function createMediaServer(opts = {}) {
         const baseSuffix = dirRel && dirRel !== '.' ? `${encodeUrlSubpath(dirRel)}/` : '';
         const proxyBase = String(req.headers['x-prism-proxy-base'] || '').trim().replace(/\/+$/, '');
         const baseHref = `${proxyBase || origin}/web/${encodeURIComponent(token)}/${baseSuffix}`;
+        const muted = cfg.audioEnabled != null
+          ? !cfg.audioEnabled
+          : cfg.videoAudioEnabled != null
+            ? !cfg.videoAudioEnabled
+            : cfg.muted !== false;
+        const volume = Number.isFinite(Number(cfg.volume))
+          ? Math.max(0, Math.min(1, Number(cfg.volume)))
+          : 0.5;
         const injected = injectWebWallpaperHtml(rawHtml, {
           baseHref,
           seedProps,
           fps,
           paused: Boolean(cfg.paused),
+          muted,
+          volume,
         });
         const body = Buffer.from(injected, 'utf8');
         res.writeHead(200, {
