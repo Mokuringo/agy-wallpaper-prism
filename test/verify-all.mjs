@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Comprehensive Automated Verification & Visual E2E Suite (`test/verify-all.mjs`) — v2.4.4
+ * Comprehensive Automated Verification & Visual E2E Suite (`test/verify-all.mjs`) — v2.5.0
  *
- * Verifies 100% of `agy-wallpaper-prism` v1.x + Gentle Fail-Open v2.2.0 + v2.3.0 + v2.4.4 specifications across:
- *   Suite 1 — Manifest (v2.4.4), Bundle, Skills, Sidecar (`on-failure`), Zero-Enable CDP Static Audit,
+ * Verifies 100% of `agy-wallpaper-prism` v1.x + Gentle Fail-Open v2.2.0 + v2.3.0 + v2.5.0 specifications across:
+ *   Suite 1 — Manifest (v2.5.0), Bundle, Skills, Sidecar (`on-failure`), Zero-Enable CDP Static Audit,
  *             Zero-PII Audit & SHA-256 Workspace <-> Global Plugin Sync
  *   Suite 2 — Backend Engine, DSH Parity, Co-Keyed Storage, Two-Phase `fsync` Boot Canary Circuit-Breaker
  *             (`canary.json` arming -> tripped, `/api/canary/reset`, `/api/skin/wake`), PR #6 Hardened `fetch+blob`,
@@ -197,7 +197,7 @@ function decodePngRgba(pngBuf) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
-  console.log('=== agy-wallpaper-prism v2.4.4 Full Verification Harness ===');
+  console.log('=== agy-wallpaper-prism v2.5.0 Full Verification Harness ===');
   fs.mkdirSync(SCRATCH_ROOT, { recursive: true });
   fs.mkdirSync(DEFAULT_ARTIFACT_DIR, { recursive: true });
   const fixturesDir = path.join(SCRATCH_ROOT, 'fixtures');
@@ -206,9 +206,9 @@ async function main() {
   // =========================================================================
   // SUITE 1: Manifest, Bundle, Zero-Enable CDP Audit, Zero-PII & Byte Sync
   // =========================================================================
-  console.log('\n--- Suite 1: Manifest (v2.4.4), Zero-Enable CDP Audit, Zero-PII & Sync Checks ---');
+  console.log('\n--- Suite 1: Manifest (v2.5.0), Zero-Enable CDP Audit, Zero-PII & Sync Checks ---');
 
-  await check('plugin.json, package.json & 8-point v2.4.4 version anchors + GitHub repository metadata', '@gentle-skin-architect', () => {
+  await check('plugin.json, package.json & 8-point v2.5.0 version anchors + GitHub repository metadata', '@gentle-skin-architect', () => {
     const pPath = path.join(REPO_ROOT, 'plugin.json');
     const pkgPath = path.join(REPO_ROOT, 'package.json');
     const readmePath = path.join(REPO_ROOT, 'README.md');
@@ -229,14 +229,14 @@ async function main() {
     const badKeys = Object.keys(raw).filter((k) => !ALLOWED_PLUGIN_JSON_KEYS.has(k));
     assert.deepEqual(badKeys, [], `Forbidden keys in plugin.json: ${badKeys.join(', ')}`);
     assert.equal(raw.name, 'agy-wallpaper-prism');
-    assert.equal(raw.version, '2.4.4', `Expected plugin.json version 2.4.4, got ${raw.version}`);
-    assert.equal(pkg.version, '2.4.4', `Expected package.json version 2.4.4, got ${pkg.version}`);
-    assert.match(readme, /\*\*Version\*\*:\s*`2\.4\.4`/, 'Expected README.md **Version**: `2.4.4`');
-    assert.match(schemaSrc, /export const PLUGIN_VERSION\s*=\s*'2\.4\.4'/, 'Expected schema.mjs PLUGIN_VERSION = 2.4.4');
-    assert.match(schemaSrc, /skinVersion:\s*'2\.4\.4'/, 'Expected schema.mjs PRISM_DOM.skinVersion = 2.4.4');
-    assert.match(wallInjectSrc, /var VERSION\s*=\s*'2\.4\.4'/, 'Expected wallpaper-inject.js VERSION = 2.4.4');
-    assert.match(panelInjectSrc, /var VERSION\s*=\s*'2\.4\.4'/, 'Expected panel-inject.js VERSION = 2.4.4');
-    assert.match(inspectorInjectSrc, /var VERSION\s*=\s*'2\.4\.4'/, 'Expected inspector-inject.js VERSION = 2.4.4');
+    assert.equal(raw.version, '2.5.0', `Expected plugin.json version 2.5.0, got ${raw.version}`);
+    assert.equal(pkg.version, '2.5.0', `Expected package.json version 2.5.0, got ${pkg.version}`);
+    assert.match(readme, /\*\*Version\*\*:\s*`2\.5\.0`/, 'Expected README.md **Version**: `2.5.0`');
+    assert.match(schemaSrc, /export const PLUGIN_VERSION\s*=\s*'2\.5\.0'/, 'Expected schema.mjs PLUGIN_VERSION = 2.5.0');
+    assert.match(schemaSrc, /skinVersion:\s*'2\.5\.0'/, 'Expected schema.mjs PRISM_DOM.skinVersion = 2.5.0');
+    assert.match(wallInjectSrc, /var VERSION\s*=\s*'2\.5\.0'/, 'Expected wallpaper-inject.js VERSION = 2.5.0');
+    assert.match(panelInjectSrc, /var VERSION\s*=\s*'2\.5\.0'/, 'Expected panel-inject.js VERSION = 2.5.0');
+    assert.match(inspectorInjectSrc, /var VERSION\s*=\s*'2\.5\.0'/, 'Expected inspector-inject.js VERSION = 2.5.0');
     assert.equal(raw.logo, 'assets/logo.svg');
     const repoUrl = typeof raw.repository === 'object' ? raw.repository?.url : raw.repository;
     assert.ok(
@@ -303,7 +303,7 @@ async function main() {
     assert.ok(md.includes('sidecar://agy-wallpaper-prism/prism_studio/'), 'Missing sidecar:// pill link');
     assert.ok(md.includes('customization://agy-wallpaper-prism'), 'Missing customization:// link');
     assert.ok(!md.includes('plugin://') && !md.includes('plugins://'), 'Dead plugin:// scheme found in SKILL.md');
-    assert.ok(md.includes('2.4.4'), 'Expected 2.4.4 version marker in SKILL.md');
+    assert.ok(md.includes('2.5.0'), 'Expected 2.5.0 version marker in SKILL.md');
     return `logo=${svg.length}B, SKILL.md valid`;
   });
 
@@ -337,12 +337,12 @@ async function main() {
     assert.ok(html.includes('prism-update-card'), 'Bundled index.html missing #prism-update-card');
     assert.ok(html.includes('mini-blur-veil'), 'Bundled index.html missing .mini-blur-veil');
     assert.ok(html.includes('class="agy-prism-root"'), 'Bundled index.html missing Req #6 #app.agy-prism-root guard');
-    assert.ok(html.includes('prism-region-group'), 'Bundled index.html missing v2.4.4 .prism-region-group 12-region accordions');
+    assert.ok(html.includes('prism-region-group'), 'Bundled index.html missing v2.5.0 .prism-region-group 12-region accordions');
     assert.ok(html.includes('toggle-preview-live'), 'Bundled index.html missing v2.2.0 toggle-preview-live static-first action');
     assert.ok(html.includes('agy-prism-visual-editor'), 'Bundled index.html missing v2.2.0 .agy-prism-visual-editor');
-    assert.ok(html.includes('2.4.4'), 'Bundled index.html missing inlined v2.4.4 version marker');
+    assert.ok(html.includes('2.5.0'), 'Bundled index.html missing inlined v2.5.0 version marker');
     assert.equal(html.includes('\r'), false, 'Bundled index.html must be pure LF (0 CR/CRLF)');
-    return `${Math.round(html.length / 1024)} KB inlined v2.4.4 pure-LF bundle`;
+    return `${Math.round(html.length / 1024)} KB inlined v2.5.0 pure-LF bundle`;
   });
 
   await check('Syntax check (`node --check`) across all JS/MJS entrypoints & test modules', '@resilience-designer', () => {
@@ -5805,13 +5805,13 @@ async function main() {
     );
 
     // 1) SemVer unit checks (`isNewerVersion(candidate, current)`)
-    assert.equal(compareSemver('2.4.4', '2.3.0'), 1);
-    assert.equal(compareSemver('v2.4.4', '2.4.4'), 0);
-    assert.equal(compareSemver('2.4.4-beta.1', '2.4.4'), -1);
-    assert.equal(compareSemver('2.4.4+build.42', '2.4.4'), 0);
-    assert.equal(isNewerVersion('2.4.4', '2.3.0'), true);
-    assert.equal(isNewerVersion('2.3.0', '2.4.4'), false);
-    assert.equal(isNewerVersion('2.4.4-rc.1', '2.4.4'), false);
+    assert.equal(compareSemver('2.5.0', '2.4.0'), 1);
+    assert.equal(compareSemver('v2.5.0', '2.5.0'), 0);
+    assert.equal(compareSemver('2.5.0-beta.1', '2.5.0'), -1);
+    assert.equal(compareSemver('2.5.0+build.42', '2.5.0'), 0);
+    assert.equal(isNewerVersion('2.5.0', '2.4.0'), true);
+    assert.equal(isNewerVersion('2.4.0', '2.5.0'), false);
+    assert.equal(isNewerVersion('2.5.0-rc.1', '2.5.0'), false);
     assert.equal(parseSemver('not-a-version'), null);
 
     // 2) `tar-safe.mjs` hostile archive rejection (Zip-Slip, absolute, symlink, hardlink, Windows reserved, case collision)
@@ -5879,7 +5879,7 @@ async function main() {
 
     const healthzRes = await invokeServerInMemory(studio.server, { method: 'GET', url: '/api/healthz', headers: { Host: '127.0.0.1:53040' } });
     assert.equal(healthzRes.status, 200);
-    assert.equal(healthzRes.json().version, '2.4.4');
+    assert.equal(healthzRes.json().version, '2.5.0');
     assert.notEqual(healthzRes.headers['access-control-allow-origin'], '*', '/api/healthz must NOT emit wildcard CORS');
 
     const badOriginApply = await invokeServerInMemory(studio.server, {
@@ -5915,11 +5915,11 @@ async function main() {
     assert.equal(gitCheckoutApply.status, 409, `POST /api/update/apply in .git checkout expected 409, got ${gitCheckoutApply.status}`);
     assert.equal(gitCheckoutApply.json().code, 'ERR_GIT_DEV_CHECKOUT');
 
-    // 4) Build deterministic v2.4.4 release tarball (all real runtime files) & test (a) Offline fail-safe, (b) Temp-plugin-dir swap, (c) Mid-sync rollback!
+    // 4) Build deterministic v2.5.0 release tarball (all real runtime files) & test (a) Offline fail-safe, (b) Temp-plugin-dir swap, (c) Mid-sync rollback!
     const pkg240Map = collectDirectoryFilesMap(REPO_ROOT);
     const mockTarGz = createDeterministicTarGz(pkg240Map);
     const mockSha256 = createHash('sha256').update(mockTarGz).digest('hex');
-    const mockShaText = `${mockSha256}  agy-wallpaper-prism-v2.4.4.tar.gz\n`;
+    const mockShaText = `${mockSha256}  agy-wallpaper-prism-v2.5.0.tar.gz\n`;
 
     const makeMockGhFetch = ({ offline = false } = {}) => async (url) => {
       const u = String(url || '');
@@ -5935,19 +5935,19 @@ async function main() {
           headers: new Map([['content-type', 'application/json']]),
           async json() {
             return {
-              tag_name: 'v2.4.4',
-              html_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/tag/v2.4.4',
-              body: 'Release v2.4.4 mock notes',
+              tag_name: 'v2.5.0',
+              html_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/tag/v2.5.0',
+              body: 'Release v2.5.0 mock notes',
               published_at: '2026-12-10T00:00:00Z',
               assets: [
                 {
-                  name: 'agy-wallpaper-prism-v2.4.4.tar.gz',
-                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.4.4/agy-wallpaper-prism-v2.4.4.tar.gz',
+                  name: 'agy-wallpaper-prism-v2.5.0.tar.gz',
+                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.5.0/agy-wallpaper-prism-v2.5.0.tar.gz',
                   size: mockTarGz.length,
                 },
                 {
-                  name: 'agy-wallpaper-prism-v2.4.4.tar.gz.sha256',
-                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.4.4/agy-wallpaper-prism-v2.4.4.tar.gz.sha256',
+                  name: 'agy-wallpaper-prism-v2.5.0.tar.gz.sha256',
+                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.5.0/agy-wallpaper-prism-v2.5.0.tar.gz.sha256',
                   size: Buffer.byteLength(mockShaText, 'utf8'),
                 },
               ],
@@ -6029,23 +6029,23 @@ async function main() {
       assert.notEqual(stResp.headers['access-control-allow-origin'], '*', '/api/update/status must NOT emit wildcard CORS');
       const stJson = stResp.json();
       assert.equal(stJson.hasUpdate, true, `Expected mock GitHub release hasUpdate=true, got ${JSON.stringify(stJson)}`);
-      assert.equal(stJson.latestVersion, '2.4.4');
+      assert.equal(stJson.latestVersion, '2.5.0');
       assert.equal(stJson.canAutoUpdate, true);
 
       const applyResp = await invokeServerInMemory(updSrv.server, {
         method: 'POST',
         url: '/api/update/apply',
         headers: { Host: '127.0.0.1:53040', 'X-Sidecar-Token': UPD_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetVersion: '2.4.4' }),
+        body: JSON.stringify({ targetVersion: '2.5.0' }),
       });
       assert.equal(applyResp.status, 200, `Mock /api/update/apply expected 200, got ${applyResp.status}: ${applyResp.text()}`);
       const applyJson = applyResp.json();
       assert.equal(applyJson.ok, true);
-      assert.equal(applyJson.toVersion, '2.4.4');
-      assert.equal(JSON.parse(fs.readFileSync(path.join(swapPluginDir, 'plugin.json'), 'utf8')).version, '2.4.4');
+      assert.equal(applyJson.toVersion, '2.5.0');
+      assert.equal(JSON.parse(fs.readFileSync(path.join(swapPluginDir, 'plugin.json'), 'utf8')).version, '2.5.0');
       assert.equal(fs.readFileSync(path.join(swapPluginDir, '.prism-install-id'), 'utf8'), 'keep-this-install-id-12345\n', '.prism-install-id was NOT preserved across update swap!');
-      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'engine', 'updater.mjs')), 'New v2.4.4 file missing after swap');
-      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'host', 'inspector-inject.js')), 'New v2.4.4 inspector-inject.js missing after swap');
+      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'engine', 'updater.mjs')), 'New v2.5.0 file missing after swap');
+      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'host', 'inspector-inject.js')), 'New v2.5.0 inspector-inject.js missing after swap');
     } finally {
       await updSrv.close().catch(() => {});
     }
@@ -6075,7 +6075,7 @@ async function main() {
       },
     });
     await assert.rejects(
-      () => rbUpdater.applyUpdate({ targetVersion: '2.4.4' }),
+      () => rbUpdater.applyUpdate({ targetVersion: '2.5.0' }),
       (err) => err && (err.code === 'ENOSPC' || String(err.message || '').includes('Simulated disk full')),
       'Mid-sync ENOSPC failure must reject after synchronous rollback',
     );
@@ -6083,7 +6083,7 @@ async function main() {
     assert.equal(JSON.parse(fs.readFileSync(path.join(rbPluginDir, 'plugin.json'), 'utf8')).version, '2.1.0', 'Rollback did not restore original plugin.json 2.1.0!');
     assert.equal(fs.readFileSync(path.join(rbPluginDir, '.prism-install-id'), 'utf8'), 'keep-this-install-id-12345\n', 'Rollback did not preserve .prism-install-id!');
 
-    return `SemVer + ${hostileCases.length} hostile tar rejections + Host 403 + Origin 403/Token 401/CT 415/Git 409 + offline fail-safe + swap (2.1.0->2.4.4) & ENOSPC rollback verified`;
+    return `SemVer + ${hostileCases.length} hostile tar rejections + Host 403 + Origin 403/Token 401/CT 415/Git 409 + offline fail-safe + swap (2.1.0->2.5.0) & ENOSPC rollback verified`;
   });
 
   await check('Req #7: `scripts/pack-release.mjs` 3-Artifact Release Bundle (`.tar.gz` + `.sha256` + `.zip`) & `dist/` Gitignore', '@exec-build-release / @exec-tests', async () => {
@@ -6096,8 +6096,8 @@ async function main() {
 
     const scratchDist = path.join(SCRATCH_ROOT, 'dist-verify');
     const pack = await packReleaseBundle({ sourceRoot: REPO_ROOT, outDir: scratchDist, skipBuild: true });
-    assert.equal(pack.version, '2.4.4');
-    assert.equal(pack.tag, 'v2.4.4');
+    assert.equal(pack.version, '2.5.0');
+    assert.equal(pack.tag, 'v2.5.0');
     assert.ok(fs.existsSync(pack.tarPath), 'Missing .tar.gz release artifact');
     assert.ok(fs.existsSync(pack.shaPath), 'Missing .tar.gz.sha256 release artifact');
     assert.ok(fs.existsSync(pack.zipPath), 'Missing .zip release artifact');
@@ -6112,11 +6112,11 @@ async function main() {
     assert.equal(zipBuf.readUInt32LE(0), 0x04034b50, 'ZIP missing PK\\x03\\x04 Local File Header magic');
     assert.ok(zipBuf.includes(Buffer.from([0x50, 0x4b, 0x05, 0x06])), 'ZIP missing PK\\x05\\x06 EOCD signature');
 
-    validateTarGzArchive(tarBuf, { expectedVersion: '2.4.4' });
+    validateTarGzArchive(tarBuf, { expectedVersion: '2.5.0' });
     const extractDir = path.join(SCRATCH_ROOT, 'dist-extract');
     extractSafeTarGz({ tarGzBuffer: tarBuf, destDir: extractDir });
     const staged = validateStagedPlugin({ stageDir: extractDir, currentVersion: '2.3.0', requireNewerVersion: true });
-    assert.equal(staged.version, '2.4.4');
+    assert.equal(staged.version, '2.5.0');
     assert.ok(staged.requiredFiles.includes('src/host/inspector-inject.js'), 'tar-safe REQUIRED_RUNTIME_FILES missing src/host/inspector-inject.js');
     assert.ok(fs.existsSync(path.join(extractDir, 'src', 'host', 'inspector-inject.js')), 'Extracted bundle missing src/host/inspector-inject.js');
 
@@ -14030,7 +14030,7 @@ async function main() {
       };
 
       compiledInspector.runInContext(vmCtx);
-      assert.equal(vmWin.__agyPrismInspector.version, '2.4.4');
+      assert.equal(vmWin.__agyPrismInspector.version, '2.5.0');
       assert.equal(vmWin.__agyPrismInspector.active(), true);
       assert.equal(vmHtml.getAttribute('data-agy-prism-inspector'), 'picking');
       assert.equal(vmBodyMutations, 0, `#15 CN l10n violated: inspector mutated <body> ${vmBodyMutations} times!`);
@@ -17557,7 +17557,7 @@ async function main() {
             styleCss: style ? style.textContent : '',
           };
         })()`);
-        assert.equal(handoff.version, '2.4.4', `S3-13: expected panel version 2.4.4, got ${handoff.version}`);
+        assert.equal(handoff.version, '2.5.0', `S3-13: expected panel version 2.5.0, got ${handoff.version}`);
         assert.equal(handoff.open, true, 'S3-13: Ctrl+Alt+W did not open Quick Prism');
         assert.equal(handoff.isLazyStub, false, 'S3-13: #agy-prism-pill stayed a lazy stub after panel.js loaded');
         assert.equal(handoff.inFooter, true, 'S3-13: #agy-prism-pill detached from .agy-composer-footer after panel.js handoff');

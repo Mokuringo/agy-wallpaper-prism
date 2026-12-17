@@ -6,6 +6,19 @@
 
 ## 简体中文更新日志
 
+### `v2.5.0` (2026-12-17) — 多图层 Scene 合成、MDLV/MDLS/MDLA WebGL2 骨骼动画（Issue `#24`）与 Web 壁纸音频控制（PR `#23`）
+
+- **社区贡献与反馈致谢**：诚挚感谢 [`@ccbbd445`](https://github.com/ccbbd445) 贡献 **PR `#23`** 并深度定位 **Issue `#24`**。
+- **Web 壁纸音量与静音控制接入（PR `#23`，`src/engine/runtime/web-shim.mjs`, `src/engine/media-server.mjs`）**：
+  - 将 Quick Prism 与 Studio 的静音/音量配置（`audioConfig` 与 `we-lifecycle`）接入 Web 壁纸运行时，拦截离屏 `HTMLMediaElement.prototype.play()`，保留作者原生静音设置且严格隔离 `/scene-live/` 路径。
+  - 后续加固：补齐 `volume != null && volume !== ''` 判空避免空值被转成 `0` 覆盖默认音量；在 `trackedMediaRefs` 达到 256 项时自动压缩清理已失效 `WeakRef`。
+- **多图层 Scene 合成与 MDLV/MDLS/MDLA 实时 WebGL2 骨骼动画（Issue `#24`，`src/engine/scene-puppet.mjs`, `src/engine/pkg-scene.mjs`, `src/engine/media-server.mjs`, `src/engine/runtime/web-shim.mjs`）**：
+  - **多图层场景图与第 0 帧蒙皮合成**：新增 `parseSceneGraph()` 与 `compositeSceneToRgba()`，解析 `general.orthogonalprojection`、传播父子变换与可见性（最长 32 层）、跳过 `models/util/*` 工具层与含 `engine.timeOfDay` 的夜间滤镜脚本层，支持 `normal`/`translucent`/`additive`/`multiply`/`screen` 混合与第 0 帧骨骼深度排序光栅化（含 TEX 内嵌 PNG 解码）；对纯自定义着色器或无正交投影场景自动保持原有单贴图 / `preview.jpg` 回退（兼容 `S3-08`）。
+  - **WebGL2 GPU 实时骨骼动画**：新增 `parseMdlPuppet()`（支持 `MDLV0013..0023`、`MDLS0002..0004`、`MDLA0002..0006`、`loop`/`mirror`/`single` 及动态深度轨道）与 `evaluatePuppetPose()`（非叠加装配层 + 叠加摆动层混合）；在 `media-server.mjs` 新增 `/scene-bundle/<token>` 与 `/scene-tex/<token>/<idx>` 路由，并在 `/scene-live/<token>` 中通过 WebGL2 `RGBA32F` 骨骼矩阵纹理（`texelFetch` GPU Linear Blend Skinning）与逐帧深度排序驱动实时动画，异常时无缝回退至 `#stage-bg`。
+- **回归测试与版本同步（`test/verify-all.mjs`）**：
+  - 新增 `S2-13`（Web 壁纸音频控制）与 `S2-14`（多图层合成、`timeOfDay` 跳过、`MDLV0023/MDLS0004/MDLA0006` 解析与 `/scene-bundle`/`/scene-tex`/`/scene-live` 路由）回归套件，全量 **66/66 PASS**。
+  - 全仓 8 处版本锚点、文档与纯 LF `sidecars/prism_studio/index.html` 同步升级至 `v2.5.0`。
+
 ### `v2.4.4` (2026-12-10) — 修复 Settings 等弹窗/浮层内粘性头部深色块（Issue `#22`）
 
 - **社区反馈致谢**：诚挚感谢 [`@a135309`](https://github.com/a135309) 反馈并精准定位 **Issue `#22`**。
@@ -122,6 +135,19 @@
 ---
 
 ## English Changelog
+
+### `v2.5.0` (2026-12-17) — Multi-Layer Scene Compositing, MDLV/MDLS/MDLA WebGL2 Puppet Animation (Issue `#24`) & Web Wallpaper Audio Control (PR `#23`)
+
+- **Community Credits**: Special thanks to [`@ccbbd445`](https://github.com/ccbbd445) for contributing **PR `#23`** and thoroughly investigating **Issue `#24`**.
+- **Web Wallpaper Volume & Mute Control (PR `#23`, `src/engine/runtime/web-shim.mjs`, `src/engine/media-server.mjs`)**:
+  - Wired Quick Prism and Studio mute/volume settings (`audioConfig` and `we-lifecycle`) into Web wallpapers with detached `HTMLMediaElement.prototype.play()` interception, author-mute preservation, and `/scene-live/` isolation.
+  - Follow-up hardening: guarded `volume != null && volume !== ''` to prevent null/empty values from coercing to `0`, and added automatic dead `WeakRef` compaction when `trackedMediaRefs` reaches 256 entries.
+- **Multi-Layer Scene Compositing & MDLV/MDLS/MDLA WebGL2 Puppet Animation (Issue `#24`, `src/engine/scene-puppet.mjs`, `src/engine/pkg-scene.mjs`, `src/engine/media-server.mjs`, `src/engine/runtime/web-shim.mjs`)**:
+  - **Multi-Layer Scene Graph & Frame-0 Skinned Compositing**: Added `parseSceneGraph()` and `compositeSceneToRgba()` to parse `general.orthogonalprojection`, propagate parent-child transforms and visibility (up to 32 levels), skip `models/util/*` utility layers and `engine.timeOfDay` night-filter alpha scripts, blend `normal`/`translucent`/`additive`/`multiply`/`screen` layers, and rasterize Frame-0 skinned `.mdl` puppets sorted by bone depth (including PNG-inside-TEX decoding), while preserving single-texture / `preview.jpg` fallback for custom-shader-only or unprojected scenes (`S3-08` parity).
+  - **Real-Time WebGL2 GPU Skinning**: Added `parseMdlPuppet()` (`MDLV0013..0023`, `MDLS0002..0004`, `MDLA0002..0006`, `loop`/`mirror`/`single`, dynamic depth tracks) and `evaluatePuppetPose()` (non-additive base + additive sway layer blending), exposed `/scene-bundle/<token>` and `/scene-tex/<token>/<idx>` in `media-server.mjs`, and added a WebGL2 `RGBA32F` bone-matrix texture (`texelFetch` GPU Linear Blend Skinning) renderer in `/scene-live/<token>` with per-frame depth sorting and seamless `#stage-bg` fallback.
+- **Regression Coverage & Version Sync (`test/verify-all.mjs`)**:
+  - Added **`S2-13`** (Web wallpaper audio control) and **`S2-14`** (multi-layer compositing, `timeOfDay` skip, `MDLV0023/MDLS0004/MDLA0006` parsing, and `/scene-bundle`/`/scene-tex`/`/scene-live` routes); full verification suite passes **66 / 66**.
+  - Synchronized all 8 version anchors, documentation, and deterministic pure-LF `sidecars/prism_studio/index.html` to `v2.5.0`.
 
 ### `v2.4.4` (2026-12-10) — Fix Dark Sticky-Header Patch Inside Settings & Dialog/Popover Overlays (Issue `#22`)
 

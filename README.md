@@ -1,7 +1,7 @@
 # Wallpaper Prism (`agy-wallpaper-prism`)
 
 > **Repository**: [https://github.com/azwosile/agy-wallpaper-prism](https://github.com/azwosile/agy-wallpaper-prism)  
-> **Version**: `2.4.4` · **Zero Agent Tokens** · **Zero `app.asar` Modification** · **License**: MIT
+> **Version**: `2.5.0` · **Zero Agent Tokens** · **Zero `app.asar` Modification** · **License**: MIT
 
 **适用于 Google Antigravity 的棱镜液态玻璃皮肤与动态壁纸工作台**  
 **Obsidian Prism Liquid Glass Skin & Wallpaper Engine Studio for Google Antigravity**
@@ -12,16 +12,20 @@
 
 ## 简体中文文档
 
-### 1. 简介与 `v2.4.4` 核心亮点
+### 1. 简介与 `v2.5.0` 核心亮点
 
 `agy-wallpaper-prism` 为 Google Antigravity 2.x 带来基于 **Obsidian Prism** 光学层次体系的整窗液态玻璃皮肤，以及兼容 **Steam Wallpaper Engine (`431960`)** 与本地多媒体的动态壁纸工作台：
 
 - **零 Agent 上下文 / Token 消耗**：插件默认不向模型注入任何 MCP 工具或系统提示词，渲染、流媒体与皮肤控制完全在带外 Sidecar 进程中运行。
 - **零 `app.asar` 侵入修改**：通过 **Zero-Enable Ephemeral CDP**（零持久域：严格禁用 `Page.enable`、`Runtime.enable`、`Page.addScriptToEvaluateOnNewDocument` 与 `Runtime.addBinding`）进行安全挂载，并具备 **Fail-Open** 首帧就绪门控与双阶段 `fsync` 启动金丝雀熔断保护。
 
-#### `v2.4.4` 新特性与稳定性亮点
+#### `v2.5.0` 新特性与稳定性亮点
 
-1. **Settings 及弹窗/浮层内粘性头部深色块修复（Issue `#22`）**
+1. **多图层 Scene 合成与 `MDLV`/`MDLS`/`MDLA` 实时 WebGL2 骨骼动画（Issue `#24`）**
+   - 新增 `src/engine/scene-puppet.mjs`，解析 `scene.json` 正交投影与父子层级、跳过 `models/util/*` 与 `engine.timeOfDay` 夜间滤镜层，支持多图层 CPU 合成与第 0 帧骨骼蒙皮光栅化；同时在 `/scene-live/` 中集成 WebGL2 `RGBA32F` GPU Linear Blend Skinning 实时骨骼动画（支持 `MDLV0013..0023`、`MDLS0002..0004`、`MDLA0002..0006` 与逐帧深度排序），异常时自动无缝回退静态合成图。
+2. **Web 壁纸音量与静音控制全线接入（PR `#23`）**
+   - 将 Quick Prism 与 Studio 的静音/音量配置（`audioConfig` / `we-lifecycle`）接入 Web 壁纸并拦截离屏 `Audio`/`Video` `play()`，保留作者原生静音设定，附带空值判空与 `WeakRef` 自动压缩加固。
+3. **Settings 及弹窗/浮层内粘性头部深色块修复（`v2.4.4` / Issue `#22`）**
    - 在 Live（`src/host/wallpaper-inject.js`）与 Static（`src/host/index.mjs`）双端以零特异性守卫（`+(0, 0, 0)`）复用 `DIALOG_DESCENDANT_EXCLUDE` 并补齐 `[aria-modal="true"] *`、`[data-radix-dialog-content] *`、`[data-base-ui-portal] *` 与 `dialog *`，统一保护 **14 类**弹窗/门户/浮层容器内的粘性后代免受 `SB_STICKY_A` / `SB_STICKY_B` / `SB_STICKY_SIDEBAR_B` 绘制深色 `--prism-surface-sticky-sidebar` `::before` 背板，同时保留 `#v234-cust-sticky-bar` 等主内容区非弹窗吸顶栏的防透字背板与侧栏 4 套样式（`capsule`/`underline`/`accordion`/`tree`）及 `balanced`/`native` 1:1 对齐，并补强 `S3-03` Live & Static 回归断言。
 2. **Linux / macOS 完整跨平台 CDP 支持与无损启动器（`v2.4.3` / PR `#17`）**
    - **全平台自动发现（`D3`）**：覆盖 Windows `%APPDATA%`、macOS `~/Library/Application Support` 与 Linux `$XDG_CONFIG_HOME` / `~/.config` / Flatpak / Snap 及环境变量 `AGY_BROWSER_ACTIVE_PORT_FILE` 的 `DevToolsActivePort` 自动发现；连通原生 CDP 时自动展示柔和的 `NATIVE CDP READY` 状态。
@@ -61,7 +65,7 @@
 
 #### 方式 A：通过 GitHub Releases 压缩包安装（推荐普通用户）
 
-1. 前往 [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases) 下载对应版本的 `agy-wallpaper-prism-v2.4.4.tar.gz`（或 `.zip`）以及 `agy-wallpaper-prism-v2.4.4.tar.gz.sha256` 校验文件。
+1. 前往 [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases) 下载对应版本的 `agy-wallpaper-prism-v2.5.0.tar.gz`（或 `.zip`）以及 `agy-wallpaper-prism-v2.5.0.tar.gz.sha256` 校验文件。
 2. 校验压缩包 SHA-256 完整性后，将其**完整解压为真实文件夹**（Windows 下**切勿**使用 NTFS 目录联接 Junction 或符号链接 Symlink，Antigravity 会跳过非真实目录）至：
    - `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism`
 3. 在 Antigravity 内打开 [Wallpaper Prism 扩展管理页](customization://agy-wallpaper-prism) 确认已启用，之后即可在工作台顶部或 **宿主与系统** 标签页使用 **GitHub Release 一键自更新**（自动校验 `.sha256` 与 `tar-safe.mjs` 安全解包并在失败时原子回滚）。
@@ -122,11 +126,11 @@ node scripts/install-local.mjs
 
 ```text
 agy-wallpaper-prism/
-├── plugin.json                     # 官方 10 键插件清单 (version: 2.4.4)
+├── plugin.json                     # 官方 10 键插件清单 (version: 2.5.0)
 ├── package.json                    # Node >=22 ESM 包配置与构建/打包/CLI 脚本
 ├── assets/logo.svg                 # 256×256 棱镜矢量图标
 ├── docs/                           # 双语文档导航、CHANGELOG、DSH 对齐规范与历史档案
-├── skills/wallpaper-prism/SKILL.md # Agent 按需调度与安全 CLI 指南 (v2.4.4)
+├── skills/wallpaper-prism/SKILL.md # Agent 按需调度与安全 CLI 指南 (v2.5.0)
 ├── .github/workflows/release.yml   # GitHub Actions 自动化验证与三产物发布流
 ├── src/
 │   ├── shared/                     # 12 区域统一 Schema、5 种玻璃风格、5 套光学预设与 516 键中英字典
@@ -156,7 +160,7 @@ agy-wallpaper-prism/
 | `npm run build` | `node scripts/build.mjs` | 将 `src/studio-ui/` 确定性内联构建为纯 LF `sidecars/prism_studio/index.html` |
 | `npm run install:local` | `node scripts/install-local.mjs` | 真实文件安装至 `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism` 并热同步 |
 | `npm test` | `node test/verify-all.mjs` | 运行全部自动化测试套件（提交前如有未提交修改，先设置 `$env:PRISM_ALLOW_DIRTY_GIT='1'`） |
-| `npm run pack:release` | `node scripts/pack-release.mjs` | 生成 `dist/agy-wallpaper-prism-v2.4.4.{tar.gz,tar.gz.sha256,zip}` 三产物 |
+| `npm run pack:release` | `node scripts/pack-release.mjs` | 生成 `dist/agy-wallpaper-prism-v2.5.0.{tar.gz,tar.gz.sha256,zip}` 三产物 |
 | `npm run status` | `node host/cli.mjs status` | 只读检查 Sidecar、CDP、快捷方式、金丝雀与当前壁纸状态 |
 | `npm run wake` | `node host/cli.mjs wake` | 温和唤醒并重新挂载宿主皮肤 |
 | `npm run reset-canary` | `node host/cli.mjs reset-canary` | 清除启动金丝雀 `tripped` 熔断状态并恢复启用 |
@@ -187,6 +191,8 @@ agy-wallpaper-prism/
 
 ### 7. 致谢与贡献者
 
+- **特别致谢 [`@ccbbd445`](https://github.com/ccbbd445)**：
+  - 贡献 **PR `#23`**（`fix(engine): wire Quick Prism volume and mute controls into Web wallpapers`，合并于 `ed85fdf`），并深度反馈定位 **Issue `#24`**，推动 `v2.5.0` 落地多图层 Scene 合成与 `MDLV`/`MDLS`/`MDLA` 实时 WebGL2 骨骼动画支持。
 - **特别致谢 [`@a135309`](https://github.com/a135309)**：
   - 反馈并精准定位 **Issue `#22`**（Settings 弹窗 `.settings-modal-container` 内粘性搜索头命中 `SB_STICKY_B` 导致深色 `::before` 伪元素色块），推动 `v2.4.4` 在 Live 与 Static 双端以零特异性守卫统一排除 14 类弹窗/门户/浮层容器的粘性后代。
 - **特别致谢 [`@SparkBubble`](https://github.com/SparkBubble)**：
@@ -210,16 +216,20 @@ agy-wallpaper-prism/
 
 ## English Documentation
 
-### 1. Overview & `v2.4.4` Release Highlights
+### 1. Overview & `v2.5.0` Release Highlights
 
 `agy-wallpaper-prism` delivers an **Obsidian Prism** layered acrylic workbench skin and a full **Steam Wallpaper Engine (`431960`)** + local media studio for Google Antigravity 2.x:
 
 - **Zero Agent Context/Token Overhead**: Registers no model-visible tools or prompt injections; all rendering, media streaming, and configuration run out-of-band in a gentle Sidecar process.
 - **Zero `app.asar` Modification**: Attaches passively via **Zero-Enable Ephemeral CDP** (zero `Page.enable`, `Runtime.enable`, `Page.addScriptToEvaluateOnNewDocument`, or `Runtime.addBinding`), gated by a Fail-Open first-frame media stage and two-phase `fsync` Boot Canary circuit breaker.
 
-#### What's New in `v2.4.4`
+#### What's New in `v2.5.0`
 
-1. **Settings & Dialog/Popover Sticky-Header Dark Patch Fix (Issue `#22`)**
+1. **Multi-Layer Scene Compositing & Real-Time `MDLV`/`MDLS`/`MDLA` WebGL2 Puppet Animation (Issue `#24`)**
+   - Adds `src/engine/scene-puppet.mjs` to parse `scene.json` orthogonal projections and parent-child hierarchies, skip `models/util/*` and `engine.timeOfDay` night-filter layers, composite multi-layer scenes with Frame-0 skinned puppet rasterization, and drive real-time WebGL2 `RGBA32F` GPU Linear Blend Skinning (`MDLV0013..0023`, `MDLS0002..0004`, `MDLA0002..0006`, per-frame bone-depth sorting) inside `/scene-live/` with seamless `#stage-bg` fallback.
+2. **Web Wallpaper Volume & Mute Controls (PR `#23`)**
+   - Wires Quick Prism and Studio volume/mute state (`audioConfig` / `we-lifecycle`) into Web wallpapers with detached `play()` interception, author-mute preservation, null/empty volume guards, and automatic dead `WeakRef` compaction.
+3. **Settings & Dialog/Popover Sticky-Header Dark Patch Fix (`v2.4.4` / Issue `#22`)**
    - Guards `SB_STICKY_A`, `SB_STICKY_B`, and `SB_STICKY_SIDEBAR_B` uniformly across Live (`src/host/wallpaper-inject.js`) and Static (`src/host/index.mjs`) with a zero-specificity (`+(0, 0, 0)`) selector reusing `DIALOG_DESCENDANT_EXCLUDE` plus `[aria-modal="true"] *`, `[data-radix-dialog-content] *`, `[data-base-ui-portal] *`, and `dialog *` (**14** overlay container classes total), preventing dark `--prism-surface-sticky-sidebar` `::before` patches inside Settings/dialogs while keeping non-dialog main-content sticky backdrops (`#v234-cust-sticky-bar`) and 1:1 parity across all 4 sidebar styles (`capsule`/`underline`/`accordion`/`tree`) plus `balanced`/`native` modes, backed by expanded `S3-03` Live & Static regression assertions.
 2. **Full Linux & macOS CDP Discovery, Non-Destructive Launchers & Cross-Platform UI/CLI (`v2.4.3` / PR `#17`)**
    - **Cross-Platform Discovery (`D3`)**: Auto-discovers `DevToolsActivePort` across Windows (`%APPDATA%`), macOS (`~/Library/Application Support`), Linux (`$XDG_CONFIG_HOME`, `~/.config`, Flatpak, Snap), and `AGY_BROWSER_ACTIVE_PORT_FILE`, showing a gentle `NATIVE CDP READY` state when already attached.
@@ -259,7 +269,7 @@ agy-wallpaper-prism/
 
 #### Method A — GitHub Releases Archive (Recommended for Users)
 
-1. Download `agy-wallpaper-prism-v2.4.4.tar.gz` (or `.zip`) and `agy-wallpaper-prism-v2.4.4.tar.gz.sha256` from [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases).
+1. Download `agy-wallpaper-prism-v2.5.0.tar.gz` (or `.zip`) and `agy-wallpaper-prism-v2.5.0.tar.gz.sha256` from [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases).
 2. Verify the SHA-256 checksum and extract as a **real directory** (never an NTFS junction or symlink on Windows, which Antigravity ignores) into:
    - `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism`
 3. Manage or enable the plugin via [Wallpaper Prism Customizations](customization://agy-wallpaper-prism). Installed release builds support **1-Click GitHub Release Self-Update** inside Studio (**Host & System**) with `.sha256` verification, `tar-safe.mjs` validation, and atomic rollback.
@@ -318,11 +328,11 @@ node scripts/install-local.mjs
 
 ```text
 agy-wallpaper-prism/
-├── plugin.json                     # Official 10-key plugin manifest (version: 2.4.4)
+├── plugin.json                     # Official 10-key plugin manifest (version: 2.5.0)
 ├── package.json                    # Node >=22 ESM package & build/pack/CLI scripts
 ├── assets/logo.svg                 # 256×256 faceted Prism vector icon
 ├── docs/                           # Bilingual docs index, CHANGELOG, DSH parity spec & archives
-├── skills/wallpaper-prism/SKILL.md # Agent navigation & safe CLI skill (v2.4.4)
+├── skills/wallpaper-prism/SKILL.md # Agent navigation & safe CLI skill (v2.5.0)
 ├── .github/workflows/release.yml   # Automated CI verification & 3-artifact GitHub Release workflow
 ├── src/
 │   ├── shared/                     # 12-region schema, 5 glass styles, 5 scene presets & 516-key zh/en i18n
@@ -352,7 +362,7 @@ All commands align verbatim with `package.json` (requires Node.js `>= 22.0.0`):
 | `npm run build` | `node scripts/build.mjs` | Build deterministic pure-LF single-file `sidecars/prism_studio/index.html` |
 | `npm run install:local` | `node scripts/install-local.mjs` | Real-file install into `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism` + live reload |
 | `npm test` | `node test/verify-all.mjs` | Run all verification suites (set `$env:PRISM_ALLOW_DIRTY_GIT='1'` when testing uncommitted edits) |
-| `npm run pack:release` | `node scripts/pack-release.mjs` | Produce deterministic `dist/agy-wallpaper-prism-v2.4.4.{tar.gz,tar.gz.sha256,zip}` |
+| `npm run pack:release` | `node scripts/pack-release.mjs` | Produce deterministic `dist/agy-wallpaper-prism-v2.5.0.{tar.gz,tar.gz.sha256,zip}` |
 | `npm run status` | `node host/cli.mjs status` | Read-only diagnostic report (Sidecar, CDP, shortcuts, canary, active item) |
 | `npm run wake` | `node host/cli.mjs wake` | Gently wake and mount the Prism skin |
 | `npm run reset-canary` | `node host/cli.mjs reset-canary` | Clear tripped Boot Canary Safe Mode and re-enable skin |
@@ -383,6 +393,8 @@ Additional direct CLI commands: `node host/cli.mjs preset <crisp|crystal|islands
 
 ### 7. Acknowledgments & Contributors
 
+- **Special thanks to [`@ccbbd445`](https://github.com/ccbbd445)**:
+  - Contributed **PR `#23`** (`fix(engine): wire Quick Prism volume and mute controls into Web wallpapers`, merged in `ed85fdf`) and provided detailed binary analysis in **Issue `#24`**, driving `v2.5.0`'s multi-layer scene compositing and real-time `MDLV`/`MDLS`/`MDLA` WebGL2 puppet animation engine.
 - **Special thanks to [`@a135309`](https://github.com/a135309)**:
   - Reported and accurately pinpointed **Issue `#22`** (sticky search header inside the Settings modal `.settings-modal-container` matched `SB_STICKY_B`, producing a dark `::before` backdrop patch), driving `v2.4.4`'s zero-specificity Live/Static descendant guard covering 14 dialog/portal/popover container classes.
 - **Special thanks to [`@SparkBubble`](https://github.com/SparkBubble)**:
