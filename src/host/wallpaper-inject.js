@@ -6568,7 +6568,11 @@
     if (state.activeIframe && state.activeIframe.contentWindow) {
       try {
         var targetFps = cfg.fpsCap > 0 ? cfg.fpsCap : (cfg.sceneLiveFps || 30);
-        var effVol = cfg.muted ? 0 : cfg.volume;
+        // Keep the background Web iframe silent while a duplicate intro Web iframe is alive;
+        // otherwise Chromium freezes its audio timeline when the intro frame is disposed.
+        var introHold = Boolean(state.introOverlay && state.introOverlay.__prismIntroKind === 'web');
+        var webMuted = Boolean(cfg.muted || introHold);
+        var effVol = webMuted ? 0 : cfg.volume;
         state.activeIframe.contentWindow.postMessage(
           { source: 'agy-prism-stage', type: 'pause', paused: shouldPause },
           '*'
@@ -6578,7 +6582,7 @@
           '*'
         );
         state.activeIframe.contentWindow.postMessage(
-          { source: 'agy-prism-stage', type: 'audioConfig', muted: Boolean(cfg.muted), volume: effVol },
+          { source: 'agy-prism-stage', type: 'audioConfig', muted: webMuted, volume: effVol },
           '*'
         );
         state.activeIframe.contentWindow.postMessage(
@@ -6586,7 +6590,7 @@
             source: 'agy-prism-stage',
             type: 'we-lifecycle',
             paused: shouldPause,
-            muted: Boolean(cfg.muted),
+            muted: webMuted,
             volume: effVol,
           },
           '*'
@@ -6619,6 +6623,72 @@
       doc.removeEventListener('pointerdown', handler, { capture: true });
       doc.removeEventListener('keydown', handler, { capture: true });
     };
+  }
+
+  function propsFromItemProperties(item) {
+    var out = {};
+    var list = item && Array.isArray(item.properties) ? item.properties : [];
+    for (var i = 0; i < list.length; i += 1) {
+      var prop = list[i];
+      if (prop && prop.name) out[String(prop.name)] = { value: prop.value };
+    }
+    return out;
+  }
+
+  function propsFromWireMap(item) {
+    var wire = item && item.wireProps && typeof item.wireProps === 'object' ? item.wireProps : null;
+    if (!wire) return null;
+    var out = {};
+    for (var key in wire) if (Object.prototype.hasOwnProperty.call(wire, key)) out[key] = wire[key];
+    return Object.keys(out).length > 0 ? out : null;
+  }
+
+  function buildWireProps(item) {
+    var props = propsFromItemProperties(item);
+    return Object.keys(props).length > 0 ? props : propsFromWireMap(item);
+  }
+
+  function diffWireProps(prev, next) {
+    var patch = {};
+    var keys = Object.keys(next);
+    for (var i = 0; i < keys.length; i += 1) {
+      var key = keys[i];
+      if (JSON.stringify(prev[key]) !== JSON.stringify(next[key])) patch[key] = next[key];
+    }
+    return patch;
+  }
+
+  function postWebPropsPatch(iframe, props) {
+    try {
+      iframe.contentWindow.postMessage({ source: 'agy-prism-stage', type: 'props', props: props }, '*');
+    } catch (_) {}
+  }
+
+  function storePendingWebProps(iframe, props) {
+    iframe.__prismPendingWebProps = props;
+  }
+
+  function syncActiveWebProps() {
+    var iframe = state.activeIframe;
+    var item = state.item;
+    if (!iframe || !iframe.contentWindow || resolveEffectiveKind(item, state.cfg) !== 'web') return;
+    var props = buildWireProps(item);
+    if (!props) return;
+    var prev = iframe.__prismWebProps;
+    iframe.__prismWebProps = props;
+    if (!prev) return;
+    var patch = diffWireProps(prev, props);
+    if (Object.keys(patch).length === 0) return;
+    if (!state.wallpaperReady) return storePendingWebProps(iframe, props);
+    postWebPropsPatch(iframe, patch);
+  }
+
+  function flushPendingWebProps(iframe) {
+    if (!iframe || iframe !== state.activeIframe || !state.wallpaperReady) return;
+    var pending = iframe.__prismPendingWebProps;
+    if (!pending) return;
+    delete iframe.__prismPendingWebProps;
+    postWebPropsPatch(iframe, pending);
   }
 
   function shouldExtractAccent(item, cfg) {
@@ -7781,7 +7851,10 @@
 
       var webPluginMatch = /^plugin:\/\/[^/?#]+/i.exec(pluginWebUrl);
       var webPluginOriginKey = webPluginMatch ? webPluginMatch[0].toLowerCase() : '';
+      // Native plugin:// audio streams can stall after switching; audible Web wallpapers use direct loopback HTTP.
+      var preferDirectAudio = Boolean(!cfg.muted && cfg.audioEnabled !== false && cfg.volume > 0.005);
       var canTryPluginWeb = Boolean(
+        !preferDirectAudio &&
         isCrossSchemeLoopbackUrl(mediaUrl) &&
         pluginWebUrl &&
         /^plugin:\/\//i.test(pluginWebUrl) &&
@@ -7803,6 +7876,7 @@
         state.pendingMediaTimer = 0;
         if (!needsWebCrossfade) nextWrap.style.opacity = '';
         commitMount();
+        flushPendingWebProps(iframe);
         if (shouldExtractAccent(item, state.cfg) && item && item.thumbUrl) {
           extractAccent(item.thumbUrl, item.id).then(function (acc) {
             if (acc && !destroyed) {
@@ -9911,6 +9985,7 @@
     state.introActive = false;
     if (!ov) {
       state.introOverlay = null;
+      syncMediaPlaybackState();
       return;
     }
     var finalize = function () {
@@ -9921,6 +9996,7 @@
         if (ov.parentNode) ov.parentNode.removeChild(ov);
       } catch (_) {}
       if (state.introOverlay === ov) state.introOverlay = null;
+      syncMediaPlaybackState();
     };
     if (immediate) {
       finalize();
@@ -10114,6 +10190,7 @@
       tryPlay();
     } else if (kind === 'web' && (item.pluginWebUrl || item.webUrl)) {
       var iframe = doc.createElement('iframe');
+      ov.__prismIntroKind = 'web';
       iframe.src = String(item.pluginWebUrl || item.webUrl);
       iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
       iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#050507;pointer-events:none;';
@@ -10121,6 +10198,7 @@
       armProgressAndTimer(effectiveDurMs);
     } else if (kind === 'scene' && (item.pluginSceneLiveUrl || item.sceneLiveUrl)) {
       var sFrame = doc.createElement('iframe');
+      ov.__prismIntroKind = 'web';
       sFrame.src = String(item.pluginSceneLiveUrl || item.sceneLiveUrl);
       sFrame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
       sFrame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#050507;pointer-events:none;';
@@ -10185,6 +10263,7 @@
     state.introOverlay = ov;
     state.introActive = true;
     doc.body.appendChild(ov);
+    syncMediaPlaybackState();
     return true;
   }
 
@@ -10512,6 +10591,7 @@
           .catch(function () {});
       }
       mountStageMedia(false);
+      syncActiveWebProps();
       var reqIntroNonce = Number(p.introPreviewNonce || 0);
       if (reqIntroNonce > state.lastIntroPreviewNonce) {
         state.lastIntroPreviewNonce = reqIntroNonce;

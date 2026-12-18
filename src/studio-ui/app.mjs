@@ -3087,6 +3087,7 @@ function bootPrismStudioApp() {
           const id = actEl.dataset.id;
           if (id) {
             store.drawer = null;
+            renderActiveSurface();
             await applyWallpaperById(id);
           }
           break;
