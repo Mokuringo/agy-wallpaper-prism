@@ -12,6 +12,8 @@
  * - Live Scene & Built-in Prism Aurora HTML generator for `/scene-live/<token>`.
  */
 
+import { buildWebAudioWatchdogScript } from './web-audio-watchdog.mjs';
+
 /** Escape JSON safely for inline `<script>` embedding (`</script>` -> `<\/script>`). */
 export function safeInlineJson(value) {
   return JSON.stringify(value ?? {})
@@ -425,6 +427,10 @@ export function buildWebShimScript(seedProps = {}, options = {}) {
     } catch (_) {}
   };
 
+  window.weGetAudioConfig = function () {
+    return { muted: state.muted, volume: state.volume };
+  };
+
   window.__weSetAudioConfig = function (muted, volume) {
     if (typeof muted === 'boolean') state.muted = muted;
     if (typeof volume === 'number' && isFinite(volume)) state.volume = clamp01(volume);
@@ -472,6 +478,7 @@ export function injectWebWallpaperHtml(
     viewportTag,
     `<script data-agy-prism="focus-guard">${buildFocusGuardScript()}</script>`,
     `<script data-agy-prism="we-shim">${buildWebShimScript(seedProps, { fps, paused, muted, volume, manageMediaAudio })}</script>`,
+    `<script data-agy-prism="audio-watchdog">${buildWebAudioWatchdogScript()}</script>`,
   ].filter(Boolean).join('\n');
 
   const headMatch = /<head(?:\s[^>]*)?>/i.exec(html);

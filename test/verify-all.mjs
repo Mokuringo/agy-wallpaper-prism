@@ -366,6 +366,7 @@ async function main() {
       'src/engine/tar-safe.mjs',
       'src/engine/updater.mjs',
       'src/engine/runtime/web-shim.mjs',
+      'src/engine/runtime/web-audio-watchdog.mjs',
       'src/host/index.mjs',
       'src/host/wallpaper-inject.js',
       'src/host/panel-inject.js',
@@ -385,6 +386,7 @@ async function main() {
       'test/mock-hub-template.mjs',
       'test/http-inproc.mjs',
       'test/verify-all.mjs',
+      'test/web-wallpaper-regressions.mjs',
     ];
     for (const rel of targets) {
       const full = path.join(REPO_ROOT, rel);
@@ -459,6 +461,7 @@ async function main() {
       'src/engine/tar-safe.mjs',
       'src/engine/updater.mjs',
       'src/engine/runtime/web-shim.mjs',
+      'src/engine/runtime/web-audio-watchdog.mjs',
       'src/host/index.mjs',
       'src/host/wallpaper-inject.js',
       'src/host/panel-inject.js',
