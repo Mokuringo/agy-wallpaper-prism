@@ -3520,6 +3520,27 @@ function bootPrismStudioApp() {
           }
           break;
         }
+        case 'clear-historical-cache': {
+          setArmedConfirm(null);
+          try {
+            const res = await apiJson('/api/cache/clear', {
+              method: 'POST',
+              body: {},
+            });
+            const mb = ((Number(res?.freedBytes) || 0) / (1024 * 1024)).toFixed(1);
+            const count = Number(res?.removedFiles) || 0;
+            showToast(
+              count > 0
+                ? `${tr('host.clearCacheDone')} (${count}, ${mb} MB)`
+                : tr('host.clearCacheEmpty'),
+              'ok',
+            );
+          } catch (err) {
+            showToast(err.message || 'Failed to clear cache', 'danger');
+          }
+          renderActiveSurface();
+          break;
+        }
         case 'set-autostart':
         case 'exec-disable-autostart': {
           const enabled = action === 'exec-disable-autostart' ? false : actEl.dataset.enabled === 'true';

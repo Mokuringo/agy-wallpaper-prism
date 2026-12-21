@@ -6,7 +6,8 @@ const webAudioWatchdogScript = `
   const attempts = new WeakMap();
 
   const isAudibleTrack = track => {
-    const audioConfig = window.weGetAudioConfig();
+    const audioConfig = typeof window.weGetAudioConfig === 'function' ? window.weGetAudioConfig() : null;
+    if (!audioConfig) return false;
     return !document.hidden && !audioConfig.muted && audioConfig.volume > 0.005 &&
       !track.paused && !track.muted && !track.ended &&
       track.volume > 0.005 && track.readyState >= 2 && !track.seeking;
@@ -16,7 +17,21 @@ const webAudioWatchdogScript = `
     const resumeAt = Number(track.currentTime);
     const resumePlayback = () => {
       track.removeEventListener('loadedmetadata', resumePlayback);
-      track.currentTime = resumeAt;
+      if (Number.isFinite(resumeAt) && resumeAt > 0) {
+        try { track.currentTime = resumeAt; } catch (_) {}
+      }
+      const audioConfig = typeof window.weGetAudioConfig === 'function' ? window.weGetAudioConfig() : null;
+      if (
+        document.hidden ||
+        !audioConfig ||
+        audioConfig.muted ||
+        audioConfig.volume <= 0.005 ||
+        track.muted ||
+        track.ended ||
+        track.volume <= 0.005
+      ) {
+        return;
+      }
       const playing = track.play();
       if (playing && playing.catch) playing.catch(() => {});
     };

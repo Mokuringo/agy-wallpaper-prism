@@ -734,6 +734,16 @@ export function renderSystemTab() {
           <button type="button" class="prism-btn prism-btn-sm" data-action="open-fs-browser" data-kind="cacheDir">📂 ${esc(tr('host.browse'))}</button>
         </div>
 
+        ${renderConfirmRow({
+          confirmKey: 'clear-historical-cache',
+          label: tr('host.clearCacheTitle'),
+          hint: tr('host.clearCacheHint'),
+          btnLabel: tr('host.clearCacheBtn'),
+          danger: false,
+          action: 'clear-historical-cache',
+          payload: '',
+        })}
+
         <div style="padding-top:6px;border-top:1px solid var(--prism-border-hairline);display:flex;flex-direction:column;gap:6px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <span class="prism-ctl-name">${esc(tr('host.customFolders'))}</span>

@@ -920,8 +920,12 @@ export function parseSceneGraph(fileOrDirAbs, deps) {
   const isVisibleRecursive = (obj) => {
     let cur = obj;
     for (let depth = 0; cur && depth < 32; depth += 1) {
-      const vis = unwrapVal(cur.visible);
-      if (vis === false || vis === 0 || vis === 'false') return false;
+      if (typeof deps?.evaluateSceneVisible === 'function') {
+        if (!deps.evaluateSceneVisible(cur.visible, deps.userProps)) return false;
+      } else {
+        const vis = unwrapVal(cur.visible);
+        if (vis === false || vis === 0 || vis === 'false') return false;
+      }
       cur = cur.parent != null ? byId.get(cur.parent) : null;
     }
     return true;

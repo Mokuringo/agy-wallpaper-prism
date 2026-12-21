@@ -3415,6 +3415,12 @@ export async function createPrismStudioServer(options = {}) {
         return;
       }
 
+      if (pathname === '/api/cache/clear') {
+        const result = await engine.clearHistoricalCache();
+        sendJson(res, 200, { ok: true, ...result });
+        return;
+      }
+
       if (pathname === '/api/skin/restore') {
         abortStaleMediaProxies('');
         engine.mediaServer?.prunePinnedSessions?.('');

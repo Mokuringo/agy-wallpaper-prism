@@ -1234,9 +1234,78 @@ function parseSceneJsonText(rawText) {
   }
 }
 
-function isSceneObjectHidden(obj) {
+export function normalizeSceneUserProps(userProps) {
+  const flat = {};
+  if (!userProps || typeof userProps !== 'object') return flat;
+  for (const key of Object.keys(userProps)) {
+    const raw = userProps[key];
+    if (raw === undefined) continue;
+    if (raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, 'value')) {
+      if (raw.value !== undefined) flat[key] = raw.value;
+    } else {
+      flat[key] = raw;
+    }
+  }
+  return flat;
+}
+
+export function computeScenePropsHash(userProps) {
+  const flat = normalizeSceneUserProps(userProps);
+  const keys = Object.keys(flat).sort();
+  if (keys.length === 0) return '';
+  const canonical = {};
+  for (const k of keys) canonical[k] = flat[k];
+  return createHash('sha1').update(JSON.stringify(canonical)).digest('hex').slice(0, 10);
+}
+
+function isTruthySceneProp(val) {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'number') return val !== 0 && !Number.isNaN(val);
+  if (typeof val === 'string') {
+    const s = val.trim().toLowerCase();
+    return s !== '' && s !== 'false' && s !== '0';
+  }
+  return Boolean(val);
+}
+
+export function evaluateSceneVisible(visible, userProps = null) {
+  if (visible == null) return true;
+  if (typeof visible === 'boolean') return visible;
+  if (typeof visible === 'number') return visible !== 0;
+  if (typeof visible === 'string') return isTruthySceneProp(visible);
+  if (typeof visible !== 'object') return true;
+
+  const flat = normalizeSceneUserProps(userProps);
+  const staticVisible = visible.value === undefined ? true : isTruthySceneProp(visible.value);
+  const userBinding = visible.user;
+
+  if (typeof userBinding === 'string' && userBinding.trim()) {
+    const propName = userBinding.trim();
+    if (!Object.prototype.hasOwnProperty.call(flat, propName)) return staticVisible;
+    return isTruthySceneProp(flat[propName]);
+  }
+
+  if (userBinding && typeof userBinding === 'object') {
+    const propName = typeof userBinding.name === 'string' ? userBinding.name.trim() : '';
+    const cond = userBinding.condition;
+    if (!propName) return staticVisible;
+    if (!Object.prototype.hasOwnProperty.call(flat, propName)) return staticVisible;
+    const actual = flat[propName];
+    if (cond === undefined || cond === null || cond === '') {
+      return isTruthySceneProp(actual);
+    }
+    if (typeof cond === 'string' && /(?:==|!=|&&|\|\||<=|>=|[!<>])/.test(cond)) {
+      return evaluateWeCondition(cond, flat);
+    }
+    return String(actual).trim() === String(cond).trim();
+  }
+
+  return staticVisible;
+}
+
+function isSceneObjectHidden(obj, flatProps = null) {
   if (!obj || typeof obj !== 'object') return false;
-  return obj.visible === false || (Boolean(obj.visible) && typeof obj.visible === 'object' && obj.visible.value === false);
+  return !evaluateSceneVisible(obj.visible, flatProps);
 }
 
 function resolveLooseSceneAsset(rootDir, realRoot, relPath) {
@@ -1255,7 +1324,8 @@ function resolveLooseSceneAsset(rootDir, realRoot, relPath) {
   }
 }
 
-function inspectSceneManifestLayers(fileOrDirAbs, preloadedPkgEntries = null) {
+function inspectSceneManifestLayers(fileOrDirAbs, preloadedPkgEntries = null, userProps = null) {
+  const flatProps = normalizeSceneUserProps(userProps);
   const empty = {
     hasManifest: false,
     visibleTexPaths: new Set(),
@@ -1337,6 +1407,19 @@ function inspectSceneManifestLayers(fileOrDirAbs, preloadedPkgEntries = null) {
   const visibleCanonicalTexSet = new Set();
   let visibleObjIndex = 0;
 
+  const byId = new Map();
+  for (const rawObj of sceneJson.objects) {
+    if (rawObj && rawObj.id != null) byId.set(rawObj.id, rawObj);
+  }
+  const isObjectVisibleRecursive = (rawObj) => {
+    let cur = rawObj;
+    for (let depth = 0; cur && depth < 32; depth += 1) {
+      if (isSceneObjectHidden(cur, flatProps)) return false;
+      cur = cur.parent != null ? byId.get(cur.parent) : null;
+    }
+    return true;
+  };
+
   const objLimit = Math.min(sceneJson.objects.length, MAX_SCENE_MANIFEST_OBJECTS);
   for (let i = 0; i < objLimit; i += 1) {
     const obj = sceneJson.objects[i];
@@ -1346,7 +1429,7 @@ function inspectSceneManifestLayers(fileOrDirAbs, preloadedPkgEntries = null) {
     const material = readJsonEntry(model.material);
     if (!material || !Array.isArray(material.passes)) continue;
 
-    const isVisible = !isSceneObjectHidden(obj);
+    const isVisible = isObjectVisibleRecursive(obj);
     if (isVisible) visibleObjIndex += 1;
 
     for (const pass of material.passes) {
@@ -1403,7 +1486,22 @@ function inspectSceneManifestLayers(fileOrDirAbs, preloadedPkgEntries = null) {
  * - Locates the highest-scoring static background `.tex` texture (`TEXB0001..0004`)
  * - Locates packaged BGM audio (`.mp3/.ogg/.wav/...`)
  */
-function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) {
+function pickPreferredVideoCandidate(videoCandidates, manifest) {
+  if (!Array.isArray(videoCandidates) || videoCandidates.length === 0) return null;
+  if (manifest && manifest.hasManifest && manifest.visibleTexPaths && manifest.visibleTexPaths.size > 0) {
+    for (const cand of videoCandidates) {
+      const rel = cand.relPath || cand.entry?.path || '';
+      const keys = normalizeSceneTexKeys(rel);
+      if (keys.some((k) => manifest.visibleTexPaths.has(k))) {
+        return cand;
+      }
+    }
+  }
+  return videoCandidates[0];
+}
+
+function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false, opts = {}) {
+  const userProps = opts && typeof opts === 'object' ? (opts.userProps || null) : null;
   let st;
   try {
     st = lstatSync(fileOrDirAbs);
@@ -1418,24 +1516,34 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
       const texCandidates = entries
         .filter((e) => e.path.toLowerCase().endsWith('.tex') && !isLikelyMaskOrHelper(e.path) && e.length >= 256)
         .sort((a, b) => b.length - a.length);
-      const directMp4 = entries
+      const directMp4List = entries
         .filter((e) => e.path.toLowerCase().endsWith('.mp4') && !isLikelyMaskOrHelper(e.path))
-        .sort((a, b) => b.length - a.length)[0] || null;
+        .sort((a, b) => b.length - a.length);
       const audioEntry = entries
         .filter((e) => AUDIO_EXT_RE.test(e.path))
         .sort((a, b) => b.length - a.length)[0] || null;
 
-      let videoSource = directMp4 ? { kind: 'pkg-mp4', entry: directMp4 } : null;
+      const videoCandidates = directMp4List.map((entry) => ({
+        kind: 'pkg-mp4',
+        entry,
+        relPath: entry.path,
+      }));
       const imageCandidates = [];
 
-      for (const cand of texCandidates.slice(0, 16)) {
+      for (const cand of texCandidates.slice(0, 24)) {
         try {
           const headPrefix = readPkgEntryHeaderPrefix(fileOrDirAbs, cand, 256);
           if (headPrefix) {
             const probed = probeTexHeader(headPrefix);
-            if (!videoSource && probed.status === 'video') {
-              videoSource = { kind: 'pkg-tex-mp4', entry: cand, width: probed.width, height: probed.height };
-              break;
+            if (probed.status === 'video') {
+              videoCandidates.push({
+                kind: 'pkg-tex-mp4',
+                entry: cand,
+                relPath: cand.path,
+                width: probed.width,
+                height: probed.height,
+              });
+              continue;
             }
             if (probed.status === 'image') {
               const score = scoreTexImageCandidate(probed.width, probed.height);
@@ -1451,16 +1559,26 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
             }
             if (probed.status === 'unsupported') continue;
           }
-          if (!videoSource) {
+          if (videoCandidates.length === 0) {
             const raw = readPkgFileEntry(fileOrDirAbs, cand);
             const hit = extractMp4FromTexBytes(raw);
             if (hit && hit.bytes.length >= 64) {
-              videoSource = { kind: 'pkg-tex-mp4', entry: cand, width: hit.width, height: hit.height };
-              break;
+              videoCandidates.push({
+                kind: 'pkg-tex-mp4',
+                entry: cand,
+                relPath: cand.path,
+                width: hit.width,
+                height: hit.height,
+              });
             }
           }
         } catch { /* skip unreadable tex */ }
       }
+
+      const manifest = (videoCandidates.length > 1 || (videoCandidates.length > 0 && userProps))
+        ? inspectSceneManifestLayers(fileOrDirAbs, entries, userProps)
+        : null;
+      const videoSource = pickPreferredVideoCandidate(videoCandidates, manifest);
 
       imageCandidates.sort((a, b) => b.score - a.score);
       const imageSource = imageCandidates[0] || null;
@@ -1470,6 +1588,7 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
         entriesCount: entries.length,
         hasVideo: Boolean(videoSource),
         videoSource,
+        videoCandidates,
         hasImage: Boolean(imageSource),
         imageSource,
         imageCandidates,
@@ -1515,7 +1634,7 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
         if (lower.endsWith('.tex') && !isLikelyMaskOrHelper(relPosix) && lst.size >= 256) {
           texFiles.push({ full, relPosix, size: lst.size });
         } else if (lower.endsWith('.mp4') && !isLikelyMaskOrHelper(relPosix)) {
-          mp4Files.push({ full, size: lst.size });
+          mp4Files.push({ full, relPosix, size: lst.size });
         } else if (AUDIO_EXT_RE.test(lower)) {
           audioFiles.push({ full, size: lst.size });
         }
@@ -1528,10 +1647,14 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
   texFiles.sort((a, b) => b.size - a.size);
   audioFiles.sort((a, b) => b.size - a.size);
 
-  let videoSource = mp4Files[0] ? { kind: 'loose-mp4', absPath: mp4Files[0].full } : null;
+  const videoCandidates = mp4Files.map((f) => ({
+    kind: 'loose-mp4',
+    absPath: f.full,
+    relPath: f.relPosix,
+  }));
   const imageCandidates = [];
 
-  for (const cand of texFiles.slice(0, 16)) {
+  for (const cand of texFiles.slice(0, 24)) {
     try {
       const fd = openSync(cand.full, 'r');
       let headBuf;
@@ -1543,9 +1666,15 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
         closeSync(fd);
       }
       const probed = probeTexHeader(headBuf);
-      if (!videoSource && probed.status === 'video') {
-        videoSource = { kind: 'loose-tex-mp4', absPath: cand.full, width: probed.width, height: probed.height };
-        break;
+      if (probed.status === 'video') {
+        videoCandidates.push({
+          kind: 'loose-tex-mp4',
+          absPath: cand.full,
+          relPath: cand.relPosix,
+          width: probed.width,
+          height: probed.height,
+        });
+        continue;
       }
       if (probed.status === 'image') {
         const score = scoreTexImageCandidate(probed.width, probed.height);
@@ -1560,15 +1689,25 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
         continue;
       }
       if (probed.status === 'unsupported') continue;
-      if (!videoSource) {
+      if (videoCandidates.length === 0) {
         const hit = extractMp4FromTexBytes(readFileSync(cand.full));
         if (hit && hit.bytes.length >= 64) {
-          videoSource = { kind: 'loose-tex-mp4', absPath: cand.full, width: hit.width, height: hit.height };
-          break;
+          videoCandidates.push({
+            kind: 'loose-tex-mp4',
+            absPath: cand.full,
+            relPath: cand.relPosix,
+            width: hit.width,
+            height: hit.height,
+          });
         }
       }
     } catch { /* ignore */ }
   }
+
+  const manifest = (videoCandidates.length > 1 || (videoCandidates.length > 0 && userProps))
+    ? inspectSceneManifestLayers(fileOrDirAbs, null, userProps)
+    : null;
+  const videoSource = pickPreferredVideoCandidate(videoCandidates, manifest);
 
   imageCandidates.sort((a, b) => b.score - a.score);
   const imageSource = imageCandidates[0] || null;
@@ -1578,6 +1717,7 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
     entriesCount: texFiles.length + mp4Files.length + audioFiles.length,
     hasVideo: Boolean(videoSource),
     videoSource,
+    videoCandidates,
     hasImage: Boolean(imageSource),
     imageSource,
     imageCandidates,
@@ -1586,8 +1726,8 @@ function inspectSceneContainerInternal(fileOrDirAbs, includePkgEntries = false) 
   };
 }
 
-export function inspectSceneContainer(fileOrDirAbs) {
-  return inspectSceneContainerInternal(fileOrDirAbs, false);
+export function inspectSceneContainer(fileOrDirAbs, opts = {}) {
+  return inspectSceneContainerInternal(fileOrDirAbs, false, opts);
 }
 
 /**
@@ -1596,11 +1736,41 @@ export function inspectSceneContainer(fileOrDirAbs) {
  * `<cacheDir>/scene-media/<hash>.mp4` on first extraction so all subsequent plays stream
  * directly from disk via `fs.createReadStream` (`<1.5ms` HTTP `206` Range + `mp4-vfs`).
  */
+function computeVideoEntryCacheTag(videoSource) {
+  const key = String(videoSource?.relPath || videoSource?.entry?.path || videoSource?.absPath || '').trim().toLowerCase();
+  if (!key) return '';
+  return createHash('sha1').update(key).digest('hex').slice(0, 10);
+}
+
 export function extractSceneVideoPayload(fileOrDirAbs, opts = {}) {
   const cacheDir = typeof opts?.cacheDir === 'string' ? opts.cacheDir.trim() : '';
+  const userProps = opts?.userProps || null;
+  const propsHash = computeScenePropsHash(userProps);
   const containerHash = cacheDir ? computeSceneContainerHash(fileOrDirAbs) : '';
-  const cachedMp4Path = cacheDir && containerHash
+  const legacyCachedMp4Path = cacheDir && containerHash
     ? join(cacheDir, 'scene-media', `${containerHash}.mp4`)
+    : '';
+
+  if (!propsHash && legacyCachedMp4Path && existsSync(legacyCachedMp4Path)) {
+    try {
+      const st = statSync(legacyCachedMp4Path);
+      if (st.isFile() && st.size >= 64) {
+        return { kind: 'file', absPath: legacyCachedMp4Path, mime: 'video/mp4', cached: true };
+      }
+    } catch { /* ignore */ }
+  }
+
+  const info = inspectSceneContainerInternal(fileOrDirAbs, false, { userProps });
+  if (!info.hasVideo || !info.videoSource) return null;
+  const vs = info.videoSource;
+  if (vs.kind === 'loose-mp4') {
+    return { kind: 'file', absPath: vs.absPath, mime: 'video/mp4' };
+  }
+
+  const hasMultipleVideos = Array.isArray(info.videoCandidates) && info.videoCandidates.length > 1;
+  const entryTag = (propsHash || hasMultipleVideos) ? computeVideoEntryCacheTag(vs) : '';
+  const cachedMp4Path = cacheDir && containerHash
+    ? join(cacheDir, 'scene-media', entryTag ? `${containerHash}-${entryTag}.mp4` : `${containerHash}.mp4`)
     : '';
 
   if (cachedMp4Path && existsSync(cachedMp4Path)) {
@@ -1610,13 +1780,6 @@ export function extractSceneVideoPayload(fileOrDirAbs, opts = {}) {
         return { kind: 'file', absPath: cachedMp4Path, mime: 'video/mp4', cached: true };
       }
     } catch { /* ignore */ }
-  }
-
-  const info = inspectSceneContainer(fileOrDirAbs);
-  if (!info.hasVideo || !info.videoSource) return null;
-  const vs = info.videoSource;
-  if (vs.kind === 'loose-mp4') {
-    return { kind: 'file', absPath: vs.absPath, mime: 'video/mp4' };
   }
 
   let extractedBytes = null;
@@ -1649,6 +1812,9 @@ export function extractSceneVideoPayload(fileOrDirAbs, opts = {}) {
 export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
   const cacheDir = typeof opts?.cacheDir === 'string' ? opts.cacheDir.trim() : '';
   const hasPreview = Boolean(opts?.hasPreview);
+  const userProps = opts?.userProps || null;
+  const propsHash = computeScenePropsHash(userProps);
+  const propsSuffix = propsHash ? `.p-${propsHash}` : '';
   const previewTag = hasPreview ? 'p1' : 'p0';
   const containerHash = cacheDir ? computeSceneContainerHash(fileOrDirAbs) : '';
   const cachedExts = [
@@ -1660,7 +1826,7 @@ export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
   if (cacheDir && containerHash) {
     for (const verTag of ['v3', 'v2']) {
       for (const item of cachedExts) {
-        const p = join(cacheDir, 'scene-media', `${containerHash}.img.${verTag}.${previewTag}${item.ext}`);
+        const p = join(cacheDir, 'scene-media', `${containerHash}.img.${verTag}.${previewTag}${propsSuffix}${item.ext}`);
         if (existsSync(p)) {
           try {
             const st = statSync(p);
@@ -1673,8 +1839,8 @@ export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
     }
   }
 
-  const info = inspectSceneContainerInternal(fileOrDirAbs, true);
-  const manifest = inspectSceneManifestLayers(fileOrDirAbs, info._pkgEntries || null);
+  const info = inspectSceneContainerInternal(fileOrDirAbs, true, { userProps });
+  const manifest = inspectSceneManifestLayers(fileOrDirAbs, info._pkgEntries || null, userProps);
   const isCustomShaderOnly =
     manifest.hasManifest &&
     manifest.customShaderTexPaths.size > 0 &&
@@ -1690,12 +1856,14 @@ export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
         readPkgFileEntry,
         decodeTexImageCandidate,
         preloadedPkgEntries: info._pkgEntries || null,
+        userProps,
+        evaluateSceneVisible,
       });
       if (composited && composited.rgba && composited.width > 0 && composited.height > 0) {
         const pngBytes = encodeRgbaToPng(composited.rgba, composited.width, composited.height);
         if (pngBytes && pngBytes.byteLength >= 64) {
           if (cacheDir && containerHash) {
-            const outPath = join(cacheDir, 'scene-media', `${containerHash}.img.v3.${previewTag}.png`);
+            const outPath = join(cacheDir, 'scene-media', `${containerHash}.img.v3.${previewTag}${propsSuffix}.png`);
             if (persistBufferAtomically(outPath, pngBytes)) {
               return {
                 kind: 'file',
@@ -1797,7 +1965,7 @@ export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
   if (!extracted || !extracted.bytes || extracted.bytes.byteLength < 64) return null;
 
   if (cacheDir && containerHash) {
-    const outPath = join(cacheDir, 'scene-media', `${containerHash}.img.v2.${previewTag}${extracted.ext}`);
+    const outPath = join(cacheDir, 'scene-media', `${containerHash}.img.v2.${previewTag}${propsSuffix}${extracted.ext}`);
     if (persistBufferAtomically(outPath, extracted.bytes)) {
       return {
         kind: 'file',
@@ -1819,13 +1987,52 @@ export function extractSceneImagePayload(fileOrDirAbs, opts = {}) {
 }
 
 /**
+ * Resolve the exact `scene-media/` cache filenames currently active for a Scene container
+ * under the given `userProps` so historical cache pruning keeps the active variant intact.
+ */
+export function resolveSceneActiveCacheNames(fileOrDirAbs, opts = {}) {
+  const keep = new Set();
+  if (!fileOrDirAbs) return keep;
+  const containerHash = computeSceneContainerHash(fileOrDirAbs);
+  if (!containerHash) return keep;
+
+  const userProps = opts?.userProps || null;
+  const propsHash = computeScenePropsHash(userProps);
+  const propsSuffix = propsHash ? `.p-${propsHash}` : '';
+
+  try {
+    const info = inspectSceneContainerInternal(fileOrDirAbs, false, { userProps });
+    if (info.hasVideo && info.videoSource) {
+      const hasMultipleVideos = Array.isArray(info.videoCandidates) && info.videoCandidates.length > 1;
+      const entryTag = (propsHash || hasMultipleVideos) ? computeVideoEntryCacheTag(info.videoSource) : '';
+      keep.add(entryTag ? `${containerHash}-${entryTag}.mp4` : `${containerHash}.mp4`);
+    }
+    if (info.audioEntry) {
+      const ext = extname(info.audioEntry.path).toLowerCase() || '.mp3';
+      keep.add(`${containerHash}-audio${ext}`);
+    }
+  } catch { /* ignore */ }
+
+  for (const verTag of ['v3', 'v2']) {
+    for (const previewTag of ['p1', 'p0']) {
+      for (const ext of ['.png', '.jpg', '.webp']) {
+        keep.add(`${containerHash}.img.${verTag}.${previewTag}${propsSuffix}${ext}`);
+      }
+    }
+  }
+  return keep;
+}
+
+/**
  * Extract a WebGL2 live-rendering bundle (layers + parsed MDLV/MDLS/MDLA puppet meshes, bones & animations).
  */
-export function extractSceneLiveBundle(fileOrDirAbs) {
+export function extractSceneLiveBundle(fileOrDirAbs, opts = {}) {
   try {
     return buildSceneLiveBundle(fileOrDirAbs, {
       parsePkgFile,
       readPkgFileEntry,
+      userProps: opts?.userProps || null,
+      evaluateSceneVisible,
     });
   } catch {
     return null;

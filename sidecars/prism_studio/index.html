@@ -5375,13 +5375,13 @@ const __prism_mod_2 = (function() {
 // Shared across src/engine, src/host, src/studio-ui, sidecars/prism_studio, and test/verify-all.
 const PLUGIN_ID = 'agy-wallpaper-prism';
 const PLUGIN_DISPLAY_NAME = 'Wallpaper Prism';
-const PLUGIN_VERSION = '2.5.0';
+const PLUGIN_VERSION = '2.5.1';
 const SIDECAR_ID = 'prism_studio';
 const SIDECAR_URI = 'sidecar://agy-wallpaper-prism/prism_studio/';
 const CUSTOMIZATION_URI = 'customization://agy-wallpaper-prism';
 const DEFAULT_DEBUG_PORT = 9339;
 const PRISM_DOM = Object.freeze({
-  skinVersion: '2.5.0',
+  skinVersion: '2.5.1',
   skinAttr: 'data-agy-prism-skin',
   glassAttr: 'data-agy-prism-glass',
   wallpaperAttr: 'data-agy-prism-wallpaper',
@@ -8169,6 +8169,11 @@ const DICT = Object.freeze({
     'host.storageTitle': '存储与扫描目录管理',
     'host.uploadDir': '上传与自定义项目目录',
     'host.cacheDir': '缩略图与转码缓存目录',
+    'host.clearCacheTitle': '清理历史缓存（保留当前使用壁纸）',
+    'host.clearCacheHint': '移除已切换掉的场景与历史壁纸解包缓存文件，保留当前生效壁纸与场景。',
+    'host.clearCacheBtn': '清理历史缓存',
+    'host.clearCacheDone': '已清理历史缓存',
+    'host.clearCacheEmpty': '暂无可清理的历史缓存',
     'host.customFolders': '附加本地壁纸目录',
     'host.browse': '浏览目录…',
     'host.dangerTitle': '无损重置与还原宿主外观',
@@ -8733,6 +8738,11 @@ const DICT = Object.freeze({
     'host.storageTitle': 'Storage & Library Directories',
     'host.uploadDir': 'Uploads & Local Projects Folder',
     'host.cacheDir': 'Thumbnails & Transcode Cache Folder',
+    'host.clearCacheTitle': 'Clear Historical Cache (Keep Active Wallpaper)',
+    'host.clearCacheHint': 'Removes extracted cache files from unused wallpapers and inactive scene variants while keeping the active wallpaper intact.',
+    'host.clearCacheBtn': 'Clear Cache',
+    'host.clearCacheDone': 'Historical cache cleared',
+    'host.clearCacheEmpty': 'No historical cache files to clear',
     'host.customFolders': 'Additional Wallpaper Folders',
     'host.browse': 'Browse…',
     'host.dangerTitle': 'Non-Destructive Reset & Host Restore',
@@ -16818,6 +16828,16 @@ function renderSystemTab() {
           <button type="button" class="prism-btn prism-btn-sm" data-action="open-fs-browser" data-kind="cacheDir">📂 ${esc(tr('host.browse'))}</button>
         </div>
 
+        ${renderConfirmRow({
+          confirmKey: 'clear-historical-cache',
+          label: tr('host.clearCacheTitle'),
+          hint: tr('host.clearCacheHint'),
+          btnLabel: tr('host.clearCacheBtn'),
+          danger: false,
+          action: 'clear-historical-cache',
+          payload: '',
+        })}
+
         <div style="padding-top:6px;border-top:1px solid var(--prism-border-hairline);display:flex;flex-direction:column;gap:6px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <span class="prism-ctl-name">${esc(tr('host.customFolders'))}</span>
@@ -21461,6 +21481,27 @@ function bootPrismStudioApp() {
           } catch (err) {
             showToast(err.message || 'Failed to remove folder', 'danger');
           }
+          break;
+        }
+        case 'clear-historical-cache': {
+          setArmedConfirm(null);
+          try {
+            const res = await apiJson('/api/cache/clear', {
+              method: 'POST',
+              body: {},
+            });
+            const mb = ((Number(res?.freedBytes) || 0) / (1024 * 1024)).toFixed(1);
+            const count = Number(res?.removedFiles) || 0;
+            showToast(
+              count > 0
+                ? `${tr('host.clearCacheDone')} (${count}, ${mb} MB)`
+                : tr('host.clearCacheEmpty'),
+              'ok',
+            );
+          } catch (err) {
+            showToast(err.message || 'Failed to clear cache', 'danger');
+          }
+          renderActiveSurface();
           break;
         }
         case 'set-autostart':

@@ -1,6 +1,6 @@
 {
   "name": "agy-wallpaper-prism",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Obsidian Prism glass skin & Wallpaper Engine studio for Google Antigravity — optional customizable Opening Animation (Wallpaper Engine or custom video), 12-region chat bubbles & controls glassmorphism, 4K60 HEVC MSE streaming, Steam Workshop 431960, PKGV/LZ4/DXT Scene HD extraction, and adaptive Light/Dark glass.",
   "type": "module",
   "license": "MIT",
@@ -16,7 +16,7 @@
     "build": "node scripts/build.mjs",
     "pack:release": "node scripts/pack-release.mjs",
     "install:local": "node scripts/install-local.mjs",
-    "test": "node test/web-wallpaper-regressions.mjs && node test/verify-all.mjs",
+    "test": "node test/web-wallpaper-regressions.mjs && node test/scene-user-props-regressions.mjs && node test/verify-all.mjs",
     "status": "node host/cli.mjs status",
     "wake": "node host/cli.mjs wake",
     "reset-canary": "node host/cli.mjs reset-canary",

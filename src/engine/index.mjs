@@ -9,10 +9,11 @@
  */
 
 import { EventEmitter } from 'node:events';
+import { existsSync, lstatSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { PLUGIN_VERSION } from '../shared/schema.mjs';
 import { createMediaServer } from './media-server.mjs';
-import { evaluateWeCondition } from './pkg-scene.mjs';
+import { evaluateWeCondition, resolveSceneActiveCacheNames } from './pkg-scene.mjs';
 import { createPlaylistController } from './playlist.mjs';
 import {
   loadWarmInventorySnapshot,
@@ -752,6 +753,67 @@ export async function createWallpaperPrismEngine(opts = {}) {
     };
   }
 
+  async function clearHistoricalCache() {
+    if (!initialized) await init();
+    const cacheDir = store.getCacheDir();
+    const cfg = store.getConfig();
+    const keepSceneNames = new Set();
+
+    const activeId = String(cfg.activeWallpaperId || '').trim();
+    const introId = cfg.introSourceMode === 'wallpaper' ? String(cfg.introWallpaperId || '').trim() : '';
+    const keepIds = new Set([activeId, introId].filter(Boolean));
+
+    for (const raw of rawLibraryItems) {
+      if (!raw || !keepIds.has(raw.id)) continue;
+      const containerAbs = raw._fs?.sceneContainerAbs;
+      if (!containerAbs) continue;
+      const effCfg = store.getEffectiveConfig(raw.id);
+      const itemOverrides = effCfg.userProps?.[raw.id] || {};
+      const mergedWire = { ...(raw.wireProps || {}) };
+      for (const [k, v] of Object.entries(itemOverrides)) {
+        mergedWire[k] = { value: v };
+      }
+      for (const name of resolveSceneActiveCacheNames(containerAbs, { userProps: mergedWire })) {
+        keepSceneNames.add(name);
+      }
+    }
+
+    let removedFiles = 0;
+    let keptFiles = 0;
+    let freedBytes = 0;
+
+    const sceneMediaDir = join(cacheDir, 'scene-media');
+    if (existsSync(sceneMediaDir)) {
+      let names = [];
+      try { names = readdirSync(sceneMediaDir); } catch { names = []; }
+      for (const name of names) {
+        if (keepSceneNames.has(name)) {
+          keptFiles += 1;
+          continue;
+        }
+        const full = join(sceneMediaDir, name);
+        try {
+          const lst = lstatSync(full);
+          if (!lst.isFile() || lst.isSymbolicLink()) continue;
+          const size = Number(lst.size || 0);
+          unlinkSync(full);
+          removedFiles += 1;
+          freedBytes += size;
+        } catch {
+          keptFiles += 1;
+        }
+      }
+    }
+
+    mediaServer.clearSceneCaches?.();
+    return {
+      cacheDir,
+      removedFiles,
+      keptFiles,
+      freedBytes,
+    };
+  }
+
   async function close() {
     if (closed) return;
     closed = true;
@@ -806,5 +868,6 @@ export async function createWallpaperPrismEngine(opts = {}) {
     removeUpload,
     browseDirs,
     setStorageDir,
+    clearHistoricalCache,
   };
 }

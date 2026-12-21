@@ -27,6 +27,7 @@ import { delimiter, dirname, extname, join, posix, relative, resolve, sep } from
 import { Writable } from 'node:stream';
 import { createMp4VfsKit, createVirtualSegmentStream, probeMp4Metadata } from './mp4-vfs.mjs';
 import {
+  computeScenePropsHash,
   extractSceneAudioPayload,
   extractSceneImagePayload,
   extractSceneLayerTexturePayload,
@@ -1148,6 +1149,20 @@ export async function createMediaServer(opts = {}) {
     pipeTrackedStream(stream, req, res);
   }
 
+  function resolveScenePropsContext(entry) {
+    const ctx = runtimeContextGetter(entry) || {};
+    const userProps = ctx.wireProps && typeof ctx.wireProps === 'object'
+      ? ctx.wireProps
+      : (entry?.wireProps && typeof entry.wireProps === 'object' ? entry.wireProps : null);
+    const propsHash = computeScenePropsHash(userProps);
+    return { ctx, userProps, propsHash, pvTag: propsHash || 'def' };
+  }
+
+  function appendPvQuery(url, propsHash) {
+    if (!url || !propsHash) return url;
+    return `${url}${url.includes('?') ? '&' : '?'}pv=${encodeURIComponent(propsHash)}`;
+  }
+
   function resolveMseVideoSource(entry, token) {
     const fsMeta = entry?._fs || {};
     const isSceneSource = entry?.kind === 'scene' || (!fsMeta.primaryAbs && Boolean(fsMeta.hasSceneVideo));
@@ -1158,11 +1173,12 @@ export async function createMediaServer(opts = {}) {
       let mtimeTag = '0';
       try { mtimeTag = String(Math.trunc(statSync(fsMeta.sceneContainerAbs).mtimeMs)); } catch { /* ignore */ }
       const cacheDir = cacheDirGetter() || join(tmpdir(), 'agy-wallpaper-prism-cache');
+      const { userProps, pvTag } = resolveScenePropsContext(entry);
       const payload = getCachedSceneBuffer(
-        `vid:${token}:${mtimeTag}:disk`,
+        `vid:${token}:${mtimeTag}:${pvTag}:disk`,
         () => {
           try {
-            return extractSceneVideoPayload(fsMeta.sceneContainerAbs, { cacheDir });
+            return extractSceneVideoPayload(fsMeta.sceneContainerAbs, { cacheDir, userProps });
           } catch {
             return null;
           }
@@ -1468,9 +1484,10 @@ export async function createMediaServer(opts = {}) {
       let mtimeTag = '0';
       try { mtimeTag = String(Math.trunc(statSync(fsMeta.sceneContainerAbs).mtimeMs)); } catch { /* ignore */ }
       const cacheDir = cacheDirGetter();
+      const { userProps, pvTag } = resolveScenePropsContext(entry);
       const payload = getCachedSceneBuffer(
-        `vid:${token}:${mtimeTag}:${cacheDir ? 'disk' : 'mem'}`,
-        () => extractSceneVideoPayload(fsMeta.sceneContainerAbs, { cacheDir }),
+        `vid:${token}:${mtimeTag}:${pvTag}:${cacheDir ? 'disk' : 'mem'}`,
+        () => extractSceneVideoPayload(fsMeta.sceneContainerAbs, { cacheDir, userProps }),
       );
       if (!payload) {
         sendJson(req, res, 404, { error: 'No embedded video inside scene container' });
@@ -1479,11 +1496,11 @@ export async function createMediaServer(opts = {}) {
       if (payload.kind === 'file' && payload.absPath) {
         serveFileWithRange(req, res, payload.absPath, {
           useMp4Vfs: true,
-          sessionKey: `scene-vid:${token}`,
+          sessionKey: `scene-vid:${token}:${pvTag}`,
           cacheControl: 'no-store',
         });
       } else if (payload.kind === 'buffer' && payload.bytes) {
-        serveBufferWithRange(req, res, payload.bytes, payload.mime || 'video/mp4', `"sv-${token}-${mtimeTag}"`, {
+        serveBufferWithRange(req, res, payload.bytes, payload.mime || 'video/mp4', `"sv-${token}-${mtimeTag}-${pvTag}"`, {
           cacheControl: 'no-store',
         });
       } else {
@@ -1501,10 +1518,11 @@ export async function createMediaServer(opts = {}) {
       try { mtimeTag = String(Math.trunc(statSync(fsMeta.sceneContainerAbs).mtimeMs)); } catch { /* ignore */ }
       const cacheDir = cacheDirGetter();
       const hasPreview = Boolean(fsMeta.previewAbs);
+      const { userProps, pvTag } = resolveScenePropsContext(entry);
       const payload = getCachedSceneBuffer(
-        `img3:${token}:${mtimeTag}:${cacheDir ? 'disk' : 'mem'}:${hasPreview ? 'p1' : 'p0'}`,
-        () => extractSceneImagePayload(fsMeta.sceneContainerAbs, { cacheDir, hasPreview }),
-        { cacheNull: true, nullMeta: { mtimeTag, hasPreview } },
+        `img3:${token}:${mtimeTag}:${pvTag}:${cacheDir ? 'disk' : 'mem'}:${hasPreview ? 'p1' : 'p0'}`,
+        () => extractSceneImagePayload(fsMeta.sceneContainerAbs, { cacheDir, hasPreview, userProps }),
+        { cacheNull: true, nullMeta: { mtimeTag, hasPreview, pvTag } },
       );
       if (!payload) {
         sendJson(req, res, 404, { error: 'No static image texture inside scene container' });
@@ -1513,7 +1531,7 @@ export async function createMediaServer(opts = {}) {
       if (payload.kind === 'file' && payload.absPath) {
         serveFileWithRange(req, res, payload.absPath, { cacheControl: 'public, max-age=86400' });
       } else if (payload.kind === 'buffer' && payload.bytes) {
-        serveBufferWithRange(req, res, payload.bytes, payload.mime || 'image/png', `"si-${token}-${mtimeTag}"`);
+        serveBufferWithRange(req, res, payload.bytes, payload.mime || 'image/png', `"si-${token}-${mtimeTag}-${pvTag}"`);
       } else {
         sendJson(req, res, 404, { error: 'Empty scene image payload' });
       }
@@ -1527,17 +1545,18 @@ export async function createMediaServer(opts = {}) {
       }
       let mtimeTag = '0';
       try { mtimeTag = String(Math.trunc(statSync(fsMeta.sceneContainerAbs).mtimeMs)); } catch { /* ignore */ }
+      const { userProps, propsHash, pvTag } = resolveScenePropsContext(entry);
       const bundle = getCachedSceneBuffer(
-        `bundle:${token}:${mtimeTag}`,
-        () => extractSceneLiveBundle(fsMeta.sceneContainerAbs),
-        { cacheNull: true, nullMeta: { mtimeTag } },
+        `bundle:${token}:${mtimeTag}:${pvTag}`,
+        () => extractSceneLiveBundle(fsMeta.sceneContainerAbs, { userProps }),
+        { cacheNull: true, nullMeta: { mtimeTag, pvTag } },
       );
       if (!bundle) {
         sendJson(req, res, 404, { error: 'No puppet scene bundle available' });
         return;
       }
       const encToken = encodeURIComponent(token);
-      const texUrls = (bundle.textures || []).map((_, idx) => `../scene-tex/${encToken}/${idx}`);
+      const texUrls = (bundle.textures || []).map((_, idx) => appendPvQuery(`../scene-tex/${encToken}/${idx}`, propsHash));
       sendJson(req, res, 200, { ...bundle, textureUrls: texUrls });
       return;
     }
@@ -1554,10 +1573,11 @@ export async function createMediaServer(opts = {}) {
       }
       let mtimeTag = '0';
       try { mtimeTag = String(Math.trunc(statSync(fsMeta.sceneContainerAbs).mtimeMs)); } catch { /* ignore */ }
+      const { userProps, pvTag } = resolveScenePropsContext(entry);
       const bundle = getCachedSceneBuffer(
-        `bundle:${token}:${mtimeTag}`,
-        () => extractSceneLiveBundle(fsMeta.sceneContainerAbs),
-        { cacheNull: true, nullMeta: { mtimeTag } },
+        `bundle:${token}:${mtimeTag}:${pvTag}`,
+        () => extractSceneLiveBundle(fsMeta.sceneContainerAbs, { userProps }),
+        { cacheNull: true, nullMeta: { mtimeTag, pvTag } },
       );
       const texRel = bundle && Array.isArray(bundle.textures) ? bundle.textures[texIdx] : '';
       if (!texRel) {
@@ -1565,7 +1585,7 @@ export async function createMediaServer(opts = {}) {
         return;
       }
       const texPayload = getCachedSceneBuffer(
-        `stex:${token}:${mtimeTag}:${texIdx}`,
+        `stex:${token}:${mtimeTag}:${pvTag}:${texIdx}`,
         () => extractSceneLayerTexturePayload(fsMeta.sceneContainerAbs, texRel),
       );
       if (!texPayload || !texPayload.bytes) {
@@ -1577,7 +1597,7 @@ export async function createMediaServer(opts = {}) {
         res,
         texPayload.bytes,
         texPayload.mime || 'image/png',
-        `"st-${token}-${mtimeTag}-${texIdx}"`,
+        `"st-${token}-${mtimeTag}-${pvTag}-${texIdx}"`,
         { cacheControl: 'public, max-age=86400' },
       );
       return;
@@ -1619,10 +1639,10 @@ export async function createMediaServer(opts = {}) {
         sendJson(req, res, 404, { error: 'No video file mapped for video-stage' });
         return;
       }
-      const ctx = runtimeContextGetter(entry) || {};
+      const { ctx, propsHash } = resolveScenePropsContext(entry);
       const cfg = ctx.config || {};
       const encToken = encodeURIComponent(token);
-      const mediaSrc = useSceneVideo ? `../scene-video/${encToken}` : `../media/${encToken}`;
+      const mediaSrc = useSceneVideo ? appendPvQuery(`../scene-video/${encToken}`, propsHash) : `../media/${encToken}`;
       const audioSrc = fsMeta.hasSceneAudio
         ? `../scene-audio/${encToken}`
         : fsMeta.looseAudioAbs
@@ -1643,13 +1663,13 @@ export async function createMediaServer(opts = {}) {
     }
 
     if (route === 'scene-live') {
-      const ctx = runtimeContextGetter(entry) || {};
+      const { ctx, propsHash } = resolveScenePropsContext(entry);
       const cfg = ctx.config || {};
       const encToken = encodeURIComponent(token);
       const html = buildLiveSceneHtml(entry, cfg, {
-        sceneVideoUrl: entry.sceneVideoUrl ? `../scene-video/${encToken}` : '',
-        sceneImageUrl: entry.sceneImageUrl ? `../scene-image/${encToken}` : '',
-        sceneBundleUrl: !entry.sceneVideoUrl && fsMeta.sceneContainerAbs ? `../scene-bundle/${encToken}` : '',
+        sceneVideoUrl: entry.sceneVideoUrl ? appendPvQuery(`../scene-video/${encToken}`, propsHash) : '',
+        sceneImageUrl: entry.sceneImageUrl ? appendPvQuery(`../scene-image/${encToken}`, propsHash) : '',
+        sceneBundleUrl: !entry.sceneVideoUrl && fsMeta.sceneContainerAbs ? appendPvQuery(`../scene-bundle/${encToken}`, propsHash) : '',
         thumbUrl: entry.thumbUrl ? `../preview/${encToken}` : '',
         audioUrl: entry.audioUrl ? (fsMeta.hasSceneAudio ? `../scene-audio/${encToken}` : `../audio/${encToken}`) : '',
       });
@@ -1791,19 +1811,28 @@ export async function createMediaServer(opts = {}) {
       )
         ? `${origin}/preview/${encToken}`
         : '';
-      const sceneVideoUrl = fsMeta.hasSceneVideo ? `${origin}/scene-video/${encToken}` : '';
-      const sceneImageUrl = fsMeta.hasSceneImage ? `${origin}/scene-image/${encToken}` : '';
-      const sceneLiveUrl = raw.kind === 'scene' ? `${origin}/scene-live/${encToken}` : '';
+      const scenePropsHash = raw.kind === 'scene' ? computeScenePropsHash(raw.wireProps) : '';
+      const sceneVideoUrl = fsMeta.hasSceneVideo
+        ? appendPvQuery(`${origin}/scene-video/${encToken}`, scenePropsHash)
+        : '';
+      const sceneImageUrl = fsMeta.hasSceneImage
+        ? appendPvQuery(`${origin}/scene-image/${encToken}`, scenePropsHash)
+        : '';
+      const sceneLiveUrl = raw.kind === 'scene'
+        ? appendPvQuery(`${origin}/scene-live/${encToken}`, scenePropsHash)
+        : '';
       const videoStageUrl = (raw.kind === 'video' && fsMeta.primaryAbs)
         ? `${origin}/video-stage/${encToken}`
         : fsMeta.hasSceneVideo
-          ? `${origin}/video-stage/${encToken}?src=scene-video`
+          ? appendPvQuery(`${origin}/video-stage/${encToken}?src=scene-video`, scenePropsHash)
           : '';
       const mseFmp4Url = ffmpegAvailable && (
         (raw.kind === 'video' && fsMeta.primaryAbs)
         || (raw.kind === 'scene' && fsMeta.hasSceneVideo && fsMeta.sceneContainerAbs)
       )
-        ? `${origin}/mse-fmp4/${encToken}`
+        ? (raw.kind === 'scene'
+          ? appendPvQuery(`${origin}/mse-fmp4/${encToken}`, scenePropsHash)
+          : `${origin}/mse-fmp4/${encToken}`)
         : '';
       const slidesUrl = raw.kind === 'slideshow' ? `${origin}/slides/${encToken}` : '';
       const webUrl = raw.kind === 'web'
@@ -2093,6 +2122,11 @@ export async function createMediaServer(opts = {}) {
     });
   }
 
+  function clearSceneCaches() {
+    scenePayloadCache.clear();
+    sceneCacheBytes = 0;
+  }
+
   return {
     origin,
     port,
@@ -2106,6 +2140,7 @@ export async function createMediaServer(opts = {}) {
     setRuntimeContextGetter,
     prunePinnedSessions,
     releaseOldVideoPins: prunePinnedSessions,
+    clearSceneCaches,
     inject,
     close,
   };

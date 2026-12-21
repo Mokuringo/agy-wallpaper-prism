@@ -5,7 +5,7 @@ description: Open and control the Wallpaper Prism sidecar studio, optional custo
 
 # Wallpaper Prism (`agy-wallpaper-prism`)
 
-`agy-wallpaper-prism` (`v2.5.0`) brings `dsh-plugin-wallpaper-engine` media parity and `obsidian-prism` layered acrylic aesthetics to Google Antigravity with **zero Agent context/token overhead** and **zero modifications to `app.asar`**.
+`agy-wallpaper-prism` (`v2.5.1`) brings `dsh-plugin-wallpaper-engine` media parity and `obsidian-prism` layered acrylic aesthetics to Google Antigravity with **zero Agent context/token overhead** and **zero modifications to `app.asar`**.
 
 ---
 
@@ -42,7 +42,7 @@ To let the user enable, disable, or manage the plugin bundle itself on Antigravi
 
 ## 3. Safe CLI Diagnostics & Controls (`host/cli.mjs`)
 
-The thin CLI (`v2.5.0`) communicates safely with the running Sidecar API (authenticated via `X-Sidecar-Token` from `server_info.json`, or atomic offline `config.json`) and **never kills or restarts Antigravity**:
+The thin CLI (`v2.5.1`) communicates safely with the running Sidecar API (authenticated via `X-Sidecar-Token` from `server_info.json`, or atomic offline `config.json`) and **never kills or restarts Antigravity**:
 
 ```powershell
 # Inspect Sidecar, library, canary, and CDP host connection status (read-only)

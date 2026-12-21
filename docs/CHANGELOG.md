@@ -6,6 +6,18 @@
 
 ## 简体中文更新日志
 
+### `v2.5.1` (2026-12-21) — Web 壁纸音频与实时属性稳定化（PR `#25`）、Scene `visible.user` 动态属性联动与历史缓存一键清理（Issue `#26`）
+
+- **社区贡献与反馈致谢**：诚挚感谢 [`@asekia`](https://github.com/asekia) 贡献高质量 **PR `#25`**，并感谢 [`@LoongPhoenix520`](https://github.com/LoongPhoenix520) 详细定位 **Issue `#26`** 及提出历史缓存清理建议。
+- **Web 壁纸音频与实时属性稳定化（PR `#25` 及后续加固，`src/host/wallpaper-inject.js`, `src/engine/runtime/web-audio-watchdog.mjs`, `src/engine/runtime/web-shim.mjs`, `src/studio-ui/app.mjs`）**：
+  - 保留背景 Web iframe 预加载并在开场 overlay（Web / scene-live）存活期间临时静音、开场移除后按主控状态恢复；有声 Web 壁纸改走 loopback HTTP 路由避免 `plugin://` 媒体通道卡死。
+  - 属性变更通过 `props` 消息增量派发（未加载完暂存补发），不再重挂载 iframe；属性面板点击「应用」后立即关闭抽屉给出响应反馈。
+  - 新增 HTML `<audio>` 停滞恢复看门狗，并在 `loadedmetadata` 恢复回调内补齐二次状态复查（防止加载窗口内静音/隐藏后误拉起播放）。
+- **Scene 类壁纸声明式 `visible.user` 动态属性联动与历史缓存一键清理（Issue `#26`，`src/engine/pkg-scene.mjs`, `src/engine/scene-puppet.mjs`, `src/engine/media-server.mjs`, `src/engine/index.mjs`, `sidecars/prism_studio/main.mjs`, `src/studio-ui/tabs/system.mjs`）**：
+  - 新增 `evaluateSceneVisible()` 与 `computeScenePropsHash()`，在 `inspectSceneManifestLayers()`、`inspectSceneContainerInternal()` 与 `parseSceneGraph()` 中对 `visible.user`（对象 `{ name, condition }` 条件与布尔属性直绑，含父节点继承）求值。
+  - 多视频 Scene 容器改为优先选取当前可见图层引用的 `.tex`/`.mp4`（不再盲选体积最大条目），并按视频条目与属性哈希隔离磁盘及内存缓存；媒体服务 `/scene-video`、`/mse-fmp4`、`/scene-image`、`/scene-bundle`、`/scene-tex`、`/scene-live`、`/video-stage` 均接入 `runtimeContext.wireProps` 与 `?pv=<hash>` 查询参数，自然触发宿主端 `mediaKey` 无缝重载（注：依赖原生 SceneScript API 的 `visible.script` 交互脚本不在本次声明式支持范围内）。
+  - 在 `Host & System` 缓存目录设置旁新增带 inline 二次确认的「清理历史缓存（保留当前使用壁纸）」按钮及 `POST /api/cache/clear` 接口，一键释放非当前生效壁纸与非当前场景的解包缓存。
+
 ### `v2.5.0` (2026-12-17) — 多图层 Scene 合成、MDLV/MDLS/MDLA WebGL2 骨骼动画（Issue `#24`）与 Web 壁纸音频控制（PR `#23`）
 
 - **社区贡献与反馈致谢**：诚挚感谢 [`@ccbbd445`](https://github.com/ccbbd445) 贡献 **PR `#23`** 并深度定位 **Issue `#24`**。
@@ -135,6 +147,18 @@
 ---
 
 ## English Changelog
+
+### `v2.5.1` (2026-12-21) — Web Wallpaper Audio & Live Properties Stabilization (PR `#25`), Scene `visible.user` Dynamic Properties & Historical Cache Prune (Issue `#26`)
+
+- **Community Credits**: Special thanks to [`@asekia`](https://github.com/asekia) for contributing **PR `#25`** and to [`@LoongPhoenix520`](https://github.com/LoongPhoenix520) for thoroughly diagnosing **Issue `#26`** and suggesting the historical cache cleanup button.
+- **Web Wallpaper Audio & Live Properties Stabilization (PR `#25` + hardening, `src/host/wallpaper-inject.js`, `src/engine/runtime/web-audio-watchdog.mjs`, `src/engine/runtime/web-shim.mjs`, `src/studio-ui/app.mjs`)**:
+  - Preserves background Web iframe preloading while muting its audio during active Web / `scene-live` intro overlays and restoring master audio once disposed; routes audible Web wallpapers via direct loopback HTTP to prevent `plugin://` audio stalls.
+  - Dispatches incremental `props` updates (queuing pending patches until iframe load) without remounting the iframe, and closes the property drawer immediately on Apply.
+  - Adds an HTML `<audio>` stall-recovery watchdog, hardened with a second audio/visibility guard inside `loadedmetadata` so muted/hidden tracks are never unexpectedly resumed.
+- **Declarative Scene `visible.user` Dynamic Properties & Historical Cache Prune (Issue `#26`, `src/engine/pkg-scene.mjs`, `src/engine/scene-puppet.mjs`, `src/engine/media-server.mjs`, `src/engine/index.mjs`, `sidecars/prism_studio/main.mjs`, `src/studio-ui/tabs/system.mjs`)**:
+  - Adds `evaluateSceneVisible()` and `computeScenePropsHash()`, wiring `visible.user` evaluation (`{ name, condition }` bindings, direct boolean bindings, and parent visibility inheritance) into `inspectSceneManifestLayers()`, `inspectSceneContainerInternal()`, and `parseSceneGraph()`.
+  - Prefers visible-layer `.tex`/`.mp4` videos over blindly selecting the largest entry, isolates disk/in-memory caches by selected video entry and props hash, and appends `?pv=<hash>` across `/scene-video`, `/mse-fmp4`, `/scene-image`, `/scene-bundle`, `/scene-tex`, `/scene-live`, and `/video-stage` so `wallpaper-inject.js` seamlessly reloads on property changes (native SceneScript `visible.script` remains out of scope).
+  - Adds an inline-confirmed **Clear Historical Cache (Keep Active Wallpaper)** button under `Host & System` backed by `POST /api/cache/clear`.
 
 ### `v2.5.0` (2026-12-17) — Multi-Layer Scene Compositing, MDLV/MDLS/MDLA WebGL2 Puppet Animation (Issue `#24`) & Web Wallpaper Audio Control (PR `#23`)
 

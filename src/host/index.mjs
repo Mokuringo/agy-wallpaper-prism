@@ -1,4 +1,4 @@
-// Host injection script loader & client skin payload builder for agy-wallpaper-prism v2.5.0.
+// Host injection script loader & client skin payload builder for agy-wallpaper-prism v2.5.1.
 // Consumed by `sidecars/prism_studio/main.mjs`, `cdp-bridge.mjs`, and `test/verify-all.mjs`.
 
 import { readFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ import {
   sanitizeFontFamily,
 } from '../shared/schema.mjs';
 
-const VERSION = '2.5.0';
+const VERSION = '2.5.1';
 const ZERO_BLUR_REGION_SET = new Set(ZERO_BLUR_BY_DEFAULT_REGIONS);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
