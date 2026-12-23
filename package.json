@@ -16,7 +16,7 @@
     "build": "node scripts/build.mjs",
     "pack:release": "node scripts/pack-release.mjs",
     "install:local": "node scripts/install-local.mjs",
-    "test": "node test/web-wallpaper-regressions.mjs && node test/scene-user-props-regressions.mjs && node test/verify-all.mjs",
+    "test": "node test/junction-symlink-regressions.mjs && node test/web-wallpaper-regressions.mjs && node test/scene-user-props-regressions.mjs && node test/verify-all.mjs",
     "status": "node host/cli.mjs status",
     "wake": "node host/cli.mjs wake",
     "reset-canary": "node host/cli.mjs reset-canary",

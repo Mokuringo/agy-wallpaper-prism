@@ -15,8 +15,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { deflateRawSync, gunzipSync, gzipSync } from 'node:zlib';
+import { isMainEntry } from '../src/engine/is-main-entry.mjs';
 import { buildStudioBundle } from './build.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -657,7 +658,7 @@ export async function packReleaseBundle({
   };
 }
 
-if (import.meta.url === pathToFileURL(resolve(process.argv[1] || '')).href) {
+if (isMainEntry(import.meta.url, process.argv[1])) {
   const res = await packReleaseBundle();
   console.log(`[pack:release] Version: ${res.tag} (${res.fileCount} files, uncompressed=${res.uncompressedBytes} bytes)`);
   console.log(`  tar.gz: ${res.tarPath} (${res.tarSizeBytes} bytes)`);

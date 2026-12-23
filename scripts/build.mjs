@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { isMainEntry } from '../src/engine/is-main-entry.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..');
@@ -347,7 +348,7 @@ export async function buildStudioBundle() {
   return { outHtmlPath, bytes: Buffer.byteLength(html, 'utf8'), bundlerUsed };
 }
 
-if (import.meta.url === pathToFileURL(resolve(process.argv[1] || '')).href) {
+if (isMainEntry(import.meta.url, process.argv[1])) {
   const res = await buildStudioBundle();
   console.log(`[build] Built ${res.outHtmlPath} (${res.bytes} bytes, bundler=${res.bundlerUsed})`);
 }

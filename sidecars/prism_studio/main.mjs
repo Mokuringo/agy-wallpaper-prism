@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, cl
 import { createServer, request as httpRequest } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import * as schemaModule from '../../src/shared/schema.mjs';
 import {
@@ -27,6 +27,7 @@ import {
   hasRawTraversalAttempt,
   resolveDefaultPrismDataDir,
 } from '../../src/engine/index.mjs';
+import { isMainEntry as isMainModule } from '../../src/engine/is-main-entry.mjs';
 import { tokenForWallpaperId } from '../../src/engine/media-server.mjs';
 import { createPrismUpdater, isManagedSidecar } from '../../src/engine/updater.mjs';
 import * as hostModule from '../../src/host/index.mjs';
@@ -3884,11 +3885,7 @@ export async function createPrismStudioServer(options = {}) {
 }
 
 function isMainEntry() {
-  try {
-    return Boolean(process.argv[1]) && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-  } catch {
-    return false;
-  }
+  return isMainModule(import.meta.url, process.argv[1]);
 }
 
 if (isMainEntry()) {

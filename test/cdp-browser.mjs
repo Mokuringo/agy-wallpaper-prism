@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isMainEntry } from '../src/engine/is-main-entry.mjs';
 
 const WINDOWS_BROWSERS = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -475,7 +475,7 @@ export async function launchHeadlessBrowser({
   };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+const isMain = isMainEntry(import.meta.url, process.argv[1]);
 if (isMain && process.argv.includes('--smoke')) {
   const scratchBase = process.env.PRISM_CDP_SMOKE_DIR || path.join(os.tmpdir(), 'agy-wallpaper-prism-cdp-smoke');
   const browser = await launchHeadlessBrowser({ profileBaseDir: scratchBase });

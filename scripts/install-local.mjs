@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isMainEntry } from '../src/engine/is-main-entry.mjs';
 import { resolveDefaultPrismDataDir } from '../src/engine/store.mjs';
 import { DEFAULT_DEBUG_PORT, PLUGIN_ID, PRISM_DOM, SIDECAR_URI } from '../src/shared/schema.mjs';
 import { buildClientSkinPayload, getHostSkinScript } from '../src/host/index.mjs';
@@ -671,7 +672,7 @@ export async function installLocalPlugin({ destRoot = '', skipSidecarReload = fa
   return { dstDir };
 }
 
-if (import.meta.url === pathToFileURL(resolve(process.argv[1] || '')).href) {
+if (isMainEntry(import.meta.url, process.argv[1])) {
   const { dstDir } = await installLocalPlugin();
   console.log(`[install] Installed agy-wallpaper-prism -> ${dstDir}`);
   console.log(`  Studio Pill: [Wallpaper Prism](sidecar://agy-wallpaper-prism/prism_studio/)`);
