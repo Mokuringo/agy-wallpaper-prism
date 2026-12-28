@@ -359,7 +359,7 @@
     ':not(.surface-composer-card):not(.surface-composer-card *)' +
     ':not(.agy-composer):not(.agy-composer *)';
 
-  var TYPO_PROTECT_EX = ':not(pre, pre *, code, code *, .monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *)';
+  var TYPO_PROTECT_EX = ':not(pre, pre :not([data-testid="markdown-code-block-preview"]):not([data-testid="markdown-code-block-preview"] *), [data-testid="markdown-code-block-preview"] pre, [data-testid="markdown-code-block-preview"] pre *, code, code *, .monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *)';
 
   var DIALOG_DESCENDANT_EXCLUDE =
     ':not(.settings-modal-backdrop *):not(.settings-modal-container *):not(.agy-dialog *):not([role="dialog"] *):not([role="alertdialog"] *):not([role="menu"] *):not([role="listbox"] *):not([data-radix-popper-content-wrapper] *):not(.agy-popover *):not(.quick-input-widget *)';
@@ -4410,7 +4410,8 @@
       '  backdrop-filter: var(--prism-code-backdrop) !important;\n' +
       '  -webkit-backdrop-filter: var(--prism-code-backdrop) !important;\n' +
       '}\n' +
-      GW + ' pre code,\n' +
+      GW + ' pre:not(:has([data-testid="markdown-code-block-preview"])) code,\n' +
+      GW + ' [data-testid="markdown-code-block-preview"] pre code,\n' +
       GW + ' .md-code-block pre {\n' +
       '  background: transparent !important;\n' +
       '  background-color: transparent !important;\n' +
@@ -4426,7 +4427,7 @@
       '  backdrop-filter: none !important;\n' +
       '  -webkit-backdrop-filter: none !important;\n' +
       '}\n' +
-      GW + ' :is(code:not(pre code), .inline-pill, blockquote) {\n' +
+      GW + ' :is(code:not(pre code), [data-testid="markdown-code-block-preview"] code:not([data-testid="markdown-code-block-preview"] pre code), .inline-pill, blockquote) {\n' +
       '  backdrop-filter: none !important;\n' +
       '  -webkit-backdrop-filter: none !important;\n' +
       '}'
@@ -4865,11 +4866,11 @@
       },
       {
         id: 'codeBlock',
-        scope: ':is(pre, .code-block, .md-code-block, code:not(pre code), .agy-md-table, .md-table-frame)',
+        scope: ':is(pre:not(:has(> div.rounded-xl.border)):not(:has(> div :is([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]))):not(:has([data-testid="markdown-code-block-preview"])):not(:has(pre)), pre > div:not(:has([data-testid="markdown-code-block-preview"])) code, .code-block:not(:has(> div.rounded-xl.border)):not(:has(> div :is([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]))):not(:has([data-testid="markdown-code-block-preview"])):not(:has(pre)), .md-code-block:not(:has(> div.rounded-xl.border)):not(:has(> div :is([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]))):not(:has([data-testid="markdown-code-block-preview"])):not(:has(pre)), code:not(pre code), [data-testid="markdown-code-block-preview"] code:not([data-testid="markdown-code-block-preview"] pre code))',
         extraEx: COMPOSER_DESCENDANT_EXCLUDE + DIALOG_DESCENDANT_EXCLUDE,
         hasFs: true,
-        protectEx: ':not(svg, svg *)',
-        fgProtectEx: ':not(svg, svg *, pre code span, pre code span *, .token, .token *, [class*="tok-"], [class*="mtk"], [class*="hljs"], code span[style*="color"], code span[class])',
+        protectEx: ':not(.monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *, pre button, pre button *, [data-testid="code-block-preview-toggle"], [data-testid="code-block-preview-toggle"] *, [data-slot="toggle-group"], [data-slot="toggle-group"] *)',
+        fgProtectEx: ':not(.monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *, pre button, pre button *, [data-testid="code-block-preview-toggle"], [data-testid="code-block-preview-toggle"] *, [data-slot="toggle-group"], [data-slot="toggle-group"] *, pre code span, pre code span *, .token, .token *, [class*="tok-"], [class*="mtk"], [class*="hljs"], code span[style*="color"], code span[class])',
       },
       {
         id: 'controls',

@@ -211,13 +211,13 @@ const WELCOME_LOGO_EXPLICIT_SELECTORS = Object.freeze([
 ]);
 
 const TYPO_PROTECT_EX =
-  ':not(pre, pre *, code, code *, .monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *)';
+  ':not(pre, pre :not([data-testid="markdown-code-block-preview"]):not([data-testid="markdown-code-block-preview"] *), [data-testid="markdown-code-block-preview"] pre, [data-testid="markdown-code-block-preview"] pre *, code, code *, .monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *)';
 
 const CODE_TYPO_PROTECT_EX =
-  ':not(.monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *)';
+  ':not(.monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *, pre button, pre button *, [data-testid="code-block-preview-toggle"], [data-testid="code-block-preview-toggle"] *, [data-slot="toggle-group"], [data-slot="toggle-group"] *)';
 
 const CODE_FG_PROTECT_EX =
-  ':not(pre code span[style], pre code [class*="token"], pre code [class*="hljs"], .monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *)';
+  ':not(.monaco-editor, .monaco-editor *, .xterm, .xterm *, svg, svg *, pre button, pre button *, [data-testid="code-block-preview-toggle"], [data-testid="code-block-preview-toggle"] *, [data-slot="toggle-group"], [data-slot="toggle-group"] *, pre code span, pre code span *, .token, .token *, [class*="tok-"], [class*="mtk"], [class*="hljs"], code span[style*="color"], code span[class])';
 
 const SIBLING_EXCLUDE =
   ':not(#gemini-neko-pet-root):not(#gemini-neko-observer-modal):not(#gemini-neko-stats-bar):not(#ag-context-meter):not(#ag-usage-monitor-capsule):not(#ag-usage-monitor-portal):not(#deck-metrics-strip):not(#agy-prism-popover):not(#agy-prism-stage):not(#agy-prism-intro-overlay):not(#agy-prism-wco-pill):not(#agy-prism-topbar-pills):not(#agy-prism-inspector-overlay):not(#agy-prism-inspector-hud):not(.settings-modal-backdrop):not(.settings-modal-container):not([data-testid="modal-backdrop"]):not([data-testid="media-modal"]):not(.agy-dialog):not([role="dialog"]):not([role="alertdialog"]):not([role="menu"]):not([role="listbox"]):not([role="tooltip"])';
@@ -2021,7 +2021,7 @@ function buildRegionTypographyCss(cfg, regions, { tbCarriers, rightPaneCarriers,
     workspace: ':is([data-testid="aux-pane-split"] > :is(div, main, section):first-child, .agy-shell > main, .monaco-workbench .part.editor > .content, .monaco-workbench .part.panel)',
     assistantBubble: ':is([data-testid="agent-response"], [data-testid="planner-response-text"], [data-testid="artifact-card"], .artifact-card, [data-testid="changed-files-card"])',
     userBubble: ':is([data-testid="user-message-bubble"], .agy-user-bubble)',
-    codeBlock: ':is(pre:not(:has(> div.rounded-xl.border)):not(:has(> div :is([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]))), pre > div:has([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]), pre > div.rounded-xl.border, .code-block, .md-code-block)',
+    codeBlock: ':is(pre:not(:has(> div.rounded-xl.border)):not(:has(> div :is([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]))):not(:has([data-testid="markdown-code-block-preview"])):not(:has(pre)), pre > div:not(:has([data-testid="markdown-code-block-preview"])) code, .code-block:not(:has(> div.rounded-xl.border)):not(:has(> div :is([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]))):not(:has([data-testid="markdown-code-block-preview"])):not(:has(pre)), .md-code-block:not(:has(> div.rounded-xl.border)):not(:has(> div :is([data-testid="code-block-preview-toggle"], [data-testid="markdown-code-block-preview"]))):not(:has([data-testid="markdown-code-block-preview"])):not(:has(pre)), code:not(pre code), [data-testid="markdown-code-block-preview"] code:not([data-testid="markdown-code-block-preview"] pre code))',
     card: ':is([data-testid="customization-card"], .agy-spotlight-card, [data-testid="marketplace-bundles-banner"], .surface-opaque.bg-background, .agy-callout, .agy-takeover-card, [data-testid="ask-question-option"])',
     controls: ':is(.agy-button, .agy-button-xs, .agy-button-sm, .agy-button-md, .agy-button-lg, .agy-button-custom, .agy-scroll-bottom, .agy-select-trigger, input.agy-field, textarea.agy-textarea, [data-side-panel-strip="true"] .agy-aux-tab, [data-slot="toggle-group"] > button, [data-testid="voice-live-pill"])',
     composer: `:is(${composerCarriers.join(', ')})`,
@@ -2062,7 +2062,7 @@ function buildRegionTypographyCss(cfg, regions, { tbCarriers, rightPaneCarriers,
     }
     if (hasFs) {
       blocks.push(
-        `${hostSel} :where(p, span, div, li, button, a, label, textarea, input, code, pre, [contenteditable="true"])${baseEx}${extraEx} {\n  font-size: var(--prism-region-${id}-fs) !important;\n}`
+        `${hostSel}${baseEx}${extraEx},\n${hostSel} :where(p, span, div, li, button, a, label, textarea, input, code, pre, td, th, [contenteditable="true"])${baseEx}${extraEx} {\n  font-size: var(--prism-region-${id}-fs) !important;\n}`
       );
     }
   }
@@ -2998,7 +2998,9 @@ pre > div.rounded-xl.border,
   -webkit-backdrop-filter: var(--prism-code-backdrop) !important;
   box-shadow: inset 0 1px 0 var(--prism-specular-code-block), var(--prism-shadow-code-block) !important;
 }
-pre code, .md-code-block pre {
+pre:not(:has([data-testid="markdown-code-block-preview"])) code,
+[data-testid="markdown-code-block-preview"] pre code,
+.md-code-block pre {
   background: transparent !important;
   border: none !important;
   backdrop-filter: none !important;
@@ -3006,6 +3008,7 @@ pre code, .md-code-block pre {
 }
 [data-markdown-root] code:not(pre code),
 code:not(pre code),
+[data-testid="markdown-code-block-preview"] code:not([data-testid="markdown-code-block-preview"] pre code),
 a.inline-pill,
 .context-scope-mention > button.inline-pill,
 [data-markdown-root] blockquote {
@@ -3015,8 +3018,9 @@ a.inline-pill,
 body[data-agy-theme] .agy-md-table,
 .agy-md-table,
 .md-table-frame {
-  border-color: var(--prism-border-code-block) !important;
-  border-radius: var(--prism-r-code-block) !important;
+  background-color: var(--prism-surface-code-block) !important;
+  border: 1px solid var(--prism-border-code-block, var(--prism-border-card)) !important;
+  border-radius: var(--prism-r-code-block, var(--prism-r-ctl)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }

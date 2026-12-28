@@ -16595,6 +16595,10 @@ async function main() {
             userFontSize: getComputedStyle(ub).fontSize,
             spanColor: spanTok ? getComputedStyle(spanTok).color : '',
             userBubbleElev0Shadow: getComputedStyle(ub).boxShadow,
+            tableTdColor: getComputedStyle(document.getElementById('v235-md-table-td')).color,
+            tableCodeColor: getComputedStyle(document.getElementById('v235-md-table-code')).color,
+            mdPreviewPColor: getComputedStyle(document.getElementById('v235-md-preview-p')).color,
+            mdPreviewCodeColor: getComputedStyle(document.getElementById('v235-md-preview-code')).color,
           };
 
           // Test alpha=0 + elevation=2 on assistantBubble emits 0 phantom shadow (F-02)
@@ -16631,6 +16635,8 @@ async function main() {
         assert.ok(styleCycleAudit.f04.userFgVar.length > 0, 'F-06: missing camelCase --prism-region-userBubble-fg variable');
         assert.equal(styleCycleAudit.f04.userFontSize, '15px', 'userBubble typography fontSize override failed');
         assert.equal(styleCycleAudit.f04.spanColor, 'rgb(255, 136, 0)', `Syntax highlighting token clobbered: ${styleCycleAudit.f04.spanColor}`);
+        assert.notEqual(styleCycleAudit.f04.tableTdColor, styleCycleAudit.f04.tableCodeColor, 'Markdown table plain text must NOT inherit codeBlock fontColor');
+        assert.notEqual(styleCycleAudit.f04.mdPreviewPColor, styleCycleAudit.f04.mdPreviewCodeColor, 'Markdown code-block preview prose must NOT inherit codeBlock fontColor');
         assert.equal(styleCycleAudit.f02ZeroAlphaShadow, 'none', `F-02: alpha=0 assistantBubble leaked phantom shadow ${styleCycleAudit.f02ZeroAlphaShadow}`);
         assert.equal(styleCycleAudit.crisp.sidebarBf, 'none');
         assert.equal(styleCycleAudit.crisp.userBubbleBf, 'none');
@@ -16686,7 +16692,7 @@ async function main() {
         await hubLivePage.evaluate(`window.__agyPrismPanel?.close?.()`);
         await sleep(80);
 
-        // 4) Live vs Static-CSS Parity (`buildStaticCssSheet`) under F-03 / F-04 / F-06
+        // 4) Live vs Static-CSS Parity (`buildStaticCssSheet`) under F-03 / F-04 / F-06 + table/code typography decoupling
         const parityCfg = {
           skinEnabled: true,
           layoutMode: 'islands',
@@ -16696,8 +16702,8 @@ async function main() {
           shadows: true,
           regions: {
             userBubble: { style: 'none', opacity: 0.52 },
-            assistantBubble: { style: 'frosted', blur: 16, opacity: 0.45 },
-            codeBlock: { style: 'frosted', blur: 16, fontColor: '#A855F7' },
+            assistantBubble: { style: 'frosted', blur: 16, opacity: 0.45, fontColor: '#F2F2F5', fontSize: 15, fontFamily: 'sans-serif' },
+            codeBlock: { style: 'frosted', blur: 16, fontColor: '#F6C177', fontSize: 12, fontFamily: 'monospace' },
             controls: { style: 'none' },
             card: { style: 'none' },
           },
@@ -16731,14 +16737,63 @@ async function main() {
             const top = document.getElementById('v235-standalone-code-box');
             const fp = document.getElementById('v235-fastpick-probe');
             const btn = document.getElementById('v235-btn-sm');
+            const tbl = document.getElementById('v235-md-table');
+            const tblTh = document.getElementById('v235-md-table-th');
+            const tblTd = document.getElementById('v235-md-table-td');
+            const tblCode = document.getElementById('v235-md-table-code');
+            const inlineCode = document.getElementById('v235-inline-code');
+            const nestedSpan = document.querySelector('#v235-nested-code-box pre code span');
+            const nestedCodeEl = document.getElementById('v235-nested-code-el');
+            const codeLangLabel = document.getElementById('v235-code-lang-label');
+            const codePreviewBtn = document.getElementById('v235-code-preview-btn');
+            const codeRawBtn = document.getElementById('v235-code-raw-btn');
+            const codeCopyBtn = document.getElementById('v235-code-copy-btn');
+            const tokCm = document.querySelector('pre.md-code-block code .tok-cm');
+            const mdPreviewBox = document.getElementById('v235-md-preview-box');
+            const mdPreviewH = document.getElementById('v235-md-preview-h');
+            const mdPreviewP = document.getElementById('v235-md-preview-p');
+            const mdPreviewCode = document.getElementById('v235-md-preview-code');
+            const mdPreviewInnerCode = document.getElementById('v235-md-preview-inner-code');
+            const mdPreviewTok = document.getElementById('v235-md-preview-tok');
             return {
               userBubbleBg: getComputedStyle(ub).backgroundColor,
               userBubbleBf: bf(ub),
               preHollowBg: getComputedStyle(pre).backgroundColor,
               nestedCodeBf: bf(nested),
+              topCodeBg: getComputedStyle(top).backgroundColor,
               topCodeHasBlur: /blur\\(/.test(bf(top)),
               fastpickBf: bf(fp),
               btnBf: bf(btn),
+              tableBg: getComputedStyle(tbl).backgroundColor,
+              tableBf: bf(tbl),
+              tableThColor: getComputedStyle(tblTh).color,
+              tableTdColor: getComputedStyle(tblTd).color,
+              tableTdFontSize: getComputedStyle(tblTd).fontSize,
+              tableTdFontFamily: getComputedStyle(tblTd).fontFamily,
+              tableCodeColor: getComputedStyle(tblCode).color,
+              tableCodeFontSize: getComputedStyle(tblCode).fontSize,
+              tableCodeFontFamily: getComputedStyle(tblCode).fontFamily,
+              inlineCodeColor: getComputedStyle(inlineCode).color,
+              inlineCodeFontSize: getComputedStyle(inlineCode).fontSize,
+              nestedSpanColor: nestedSpan ? getComputedStyle(nestedSpan).color : '',
+              nestedCodeElColor: getComputedStyle(nestedCodeEl).color,
+              codeLangLabelColor: getComputedStyle(codeLangLabel).color,
+              codePreviewBtnColor: getComputedStyle(codePreviewBtn).color,
+              codeRawBtnColor: getComputedStyle(codeRawBtn).color,
+              codeCopyBtnColor: getComputedStyle(codeCopyBtn).color,
+              tokCmColor: tokCm ? getComputedStyle(tokCm).color : '',
+              mdPreviewBoxBg: getComputedStyle(mdPreviewBox).backgroundColor,
+              mdPreviewHColor: getComputedStyle(mdPreviewH).color,
+              mdPreviewPColor: getComputedStyle(mdPreviewP).color,
+              mdPreviewPFontSize: getComputedStyle(mdPreviewP).fontSize,
+              mdPreviewPFontFamily: getComputedStyle(mdPreviewP).fontFamily,
+              mdPreviewCodeColor: getComputedStyle(mdPreviewCode).color,
+              mdPreviewCodeFontSize: getComputedStyle(mdPreviewCode).fontSize,
+              mdPreviewCodeFontFamily: getComputedStyle(mdPreviewCode).fontFamily,
+              mdPreviewCodeBg: getComputedStyle(mdPreviewCode).backgroundColor,
+              mdPreviewInnerCodeColor: getComputedStyle(mdPreviewInnerCode).color,
+              mdPreviewInnerCodeBg: getComputedStyle(mdPreviewInnerCode).backgroundColor,
+              mdPreviewTokColor: getComputedStyle(mdPreviewTok).color,
             };
           })()`);
         const liveParity = await collectParity(hubLivePage);
@@ -16757,6 +16812,39 @@ async function main() {
         assert.equal(staticParity.fastpickBf, 'none');
         assert.equal(liveParity.btnBf, 'none');
         assert.equal(staticParity.btnBf, 'none');
+        for (const [modeLabel, p] of [['live', liveParity], ['static', staticParity]]) {
+          assert.ok(parseAlphaFromCssColor(p.tableBg) > 0, `${modeLabel}: .agy-md-table lost codeBlock frame background (${p.tableBg})`);
+          assert.equal(p.tableBg, p.topCodeBg, `${modeLabel}: .agy-md-table background should match --prism-surface-code-block`);
+          assert.equal(p.tableBf, 'none', `${modeLabel}: .agy-md-table must keep backdrop-filter none`);
+          assert.equal(p.tableThColor, 'rgb(242, 242, 245)', `${modeLabel}: table header must follow assistantBubble color, got ${p.tableThColor}`);
+          assert.equal(p.tableTdColor, 'rgb(242, 242, 245)', `${modeLabel}: table plain text must follow assistantBubble color, got ${p.tableTdColor}`);
+          assert.equal(p.tableTdFontSize, '15px', `${modeLabel}: table plain text must follow assistantBubble fontSize, got ${p.tableTdFontSize}`);
+          assert.match(p.tableTdFontFamily, /sans-serif/i, `${modeLabel}: table plain text must follow assistantBubble fontFamily, got ${p.tableTdFontFamily}`);
+          assert.equal(p.tableCodeColor, 'rgb(246, 193, 119)', `${modeLabel}: inline code inside table must use codeBlock color, got ${p.tableCodeColor}`);
+          assert.equal(p.tableCodeFontSize, '12px', `${modeLabel}: inline code inside table must use codeBlock fontSize, got ${p.tableCodeFontSize}`);
+          assert.match(p.tableCodeFontFamily, /monospace/i, `${modeLabel}: inline code inside table must use codeBlock fontFamily, got ${p.tableCodeFontFamily}`);
+          assert.equal(p.inlineCodeColor, 'rgb(246, 193, 119)', `${modeLabel}: inline code in prose must use codeBlock color, got ${p.inlineCodeColor}`);
+          assert.equal(p.inlineCodeFontSize, '12px', `${modeLabel}: inline code in prose must use codeBlock fontSize, got ${p.inlineCodeFontSize}`);
+          assert.equal(p.nestedSpanColor, 'rgb(255, 136, 0)', `${modeLabel}: syntax highlight span[style] clobbered (${p.nestedSpanColor})`);
+          assert.equal(p.nestedCodeElColor, 'rgb(246, 193, 119)', `${modeLabel}: inner fenced pre code must keep codeBlock color, got ${p.nestedCodeElColor}`);
+          assert.notEqual(p.codeLangLabelColor, 'rgb(246, 193, 119)', `${modeLabel}: code-block header language label must NOT be dyed by codeBlock fontColor`);
+          assert.notEqual(p.codePreviewBtnColor, 'rgb(246, 193, 119)', `${modeLabel}: code-block Preview toggle button must NOT be dyed by codeBlock fontColor`);
+          assert.notEqual(p.codeRawBtnColor, 'rgb(246, 193, 119)', `${modeLabel}: code-block Raw toggle button must NOT be dyed by codeBlock fontColor`);
+          assert.notEqual(p.codeCopyBtnColor, 'rgb(246, 193, 119)', `${modeLabel}: code-block Copy button must NOT be dyed by codeBlock fontColor`);
+          assert.notEqual(p.tokCmColor, 'rgb(246, 193, 119)', `${modeLabel}: .tok-cm syntax token clobbered by codeBlock fontColor (${p.tokCmColor})`);
+          assert.equal(p.mdPreviewBoxBg, p.topCodeBg, `${modeLabel}: markdown preview frame should keep --prism-surface-code-block`);
+          assert.equal(p.mdPreviewHColor, 'rgb(242, 242, 245)', `${modeLabel}: markdown preview heading must follow assistantBubble color, got ${p.mdPreviewHColor}`);
+          assert.equal(p.mdPreviewPColor, 'rgb(242, 242, 245)', `${modeLabel}: markdown preview prose must follow assistantBubble color, got ${p.mdPreviewPColor}`);
+          assert.equal(p.mdPreviewPFontSize, '15px', `${modeLabel}: markdown preview prose must follow assistantBubble fontSize, got ${p.mdPreviewPFontSize}`);
+          assert.match(p.mdPreviewPFontFamily, /sans-serif/i, `${modeLabel}: markdown preview prose must follow assistantBubble fontFamily, got ${p.mdPreviewPFontFamily}`);
+          assert.equal(p.mdPreviewCodeColor, 'rgb(246, 193, 119)', `${modeLabel}: inline code inside markdown preview must use codeBlock color, got ${p.mdPreviewCodeColor}`);
+          assert.equal(p.mdPreviewCodeFontSize, '12px', `${modeLabel}: inline code inside markdown preview must use codeBlock fontSize, got ${p.mdPreviewCodeFontSize}`);
+          assert.match(p.mdPreviewCodeFontFamily, /monospace/i, `${modeLabel}: inline code inside markdown preview must use codeBlock fontFamily, got ${p.mdPreviewCodeFontFamily}`);
+          assert.ok(parseAlphaFromCssColor(p.mdPreviewCodeBg) > 0, `${modeLabel}: inline code inside markdown preview lost pill background (${p.mdPreviewCodeBg})`);
+          assert.equal(p.mdPreviewInnerCodeColor, 'rgb(246, 193, 119)', `${modeLabel}: nested fenced code inside markdown preview must use codeBlock color, got ${p.mdPreviewInnerCodeColor}`);
+          assert.equal(parseAlphaFromCssColor(p.mdPreviewInnerCodeBg), 0, `${modeLabel}: nested fenced pre code inside markdown preview should stay transparent (${p.mdPreviewInnerCodeBg})`);
+          assert.equal(p.mdPreviewTokColor, 'rgb(255, 136, 0)', `${modeLabel}: nested fenced syntax token inside markdown preview clobbered (${p.mdPreviewTokColor})`);
+        }
 
         // 5) 12-Region Live Hub CDP Inspector hitTestAt on all new v2.4 regions
         await hubLivePage.evaluate(`(() => {
@@ -16782,6 +16870,7 @@ async function main() {
             userBubble: hitEl('#v235-user-bubble'),
             assistantBubble: hitEl('#v235-worked-for'),
             codeBlock: hitEl('#v235-standalone-code-box'),
+            mdTable: hitEl('#v235-md-table'),
             controls: hitEl('#v235-btn-sm'),
             card: hitEl('#v235-takeover-card'),
             popover: hitEl('#v235-fastpick-probe'),
@@ -16790,6 +16879,7 @@ async function main() {
         assert.equal(livePickerHits.userBubble, 'userBubble');
         assert.equal(livePickerHits.assistantBubble, 'assistantBubble');
         assert.equal(livePickerHits.codeBlock, 'codeBlock');
+        assert.equal(livePickerHits.mdTable, 'codeBlock');
         assert.equal(livePickerHits.controls, 'controls');
         assert.equal(livePickerHits.card, 'card');
         assert.equal(livePickerHits.popover, 'popover');
