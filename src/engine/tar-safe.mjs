@@ -9,7 +9,7 @@
  * - Zip-Slip containment check via `path.relative` + NUL / drive / `..` rejection
  * - Windows reserved device-name (`CON`, `PRN`, `AUX`, `NUL`, `COM1-9`, `LPT1-9`) & case-collision rejection
  * - 9-root runtime allowlist matching `scripts/install-local.mjs`
- * - Pre-swap validation of `plugin.json` (10-key whitelist, `name`, SemVer `isNewerVersion`),
+ * - Pre-swap validation of `plugin.json` (15-key official whitelist, `name`, SemVer `isNewerVersion`),
  *   `package.json`, `sidecar.json`, 15 required runtime files, and prebuilt `sidecars/prism_studio/index.html`
  */
 
@@ -46,16 +46,21 @@ export const DEFAULT_ALLOWED_ROOTS = Object.freeze([
 ]);
 
 export const ALLOWED_PLUGIN_JSON_KEYS = Object.freeze([
+  '$schema',
   'name',
   'displayName',
   'description',
   'version',
   'logo',
   'suggestedPrompts',
+  'skills',
   'author',
   'homepage',
   'repository',
+  'license',
+  'keywords',
   'disabled',
+  'extensions',
 ]);
 
 const ALLOWED_PLUGIN_JSON_KEY_SET = new Set(ALLOWED_PLUGIN_JSON_KEYS);
@@ -621,7 +626,7 @@ export function validateStagedPlugin({
   // Defense in depth: guarantee zero symlinks exist anywhere in the staged bundle
   assertNoSymlinksRecursive(absStage);
 
-  // 1. Validate `plugin.json` (10-key whitelist, exact name, valid SemVer, newer than currentVersion)
+  // 1. Validate `plugin.json` (15-key official whitelist, exact name, valid SemVer, newer than currentVersion)
   const manifest = readStagedJsonFile(absStage, 'plugin.json');
   const unknownKeys = Object.keys(manifest).filter((k) => !ALLOWED_PLUGIN_JSON_KEY_SET.has(k));
   if (unknownKeys.length > 0) {

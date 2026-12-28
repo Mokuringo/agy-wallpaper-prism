@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Comprehensive Automated Verification & Visual E2E Suite (`test/verify-all.mjs`) — v2.5.2
+ * Comprehensive Automated Verification & Visual E2E Suite (`test/verify-all.mjs`) — v2.6.0
  *
- * Verifies 100% of `agy-wallpaper-prism` v1.x + Gentle Fail-Open v2.2.0 + v2.3.0 + v2.5.2 specifications across:
- *   Suite 1 — Manifest (v2.5.2), Bundle, Skills, Sidecar (`on-failure`), Zero-Enable CDP Static Audit,
+ * Verifies 100% of `agy-wallpaper-prism` v1.x + Gentle Fail-Open v2.2.0 + v2.3.0 + v2.6.0 specifications across:
+ *   Suite 1 — Manifest (v2.6.0), Bundle, Skills, Sidecar (`on-failure`, zero `agent_permissions`), Zero-Enable CDP Static Audit,
  *             Zero-PII Audit & SHA-256 Workspace <-> Global Plugin Sync
  *   Suite 2 — Backend Engine, DSH Parity, Co-Keyed Storage, Two-Phase `fsync` Boot Canary Circuit-Breaker
  *             (`canary.json` arming -> tripped, `/api/canary/reset`, `/api/skin/wake`), PR #6 Hardened `fetch+blob`,
@@ -197,7 +197,7 @@ function decodePngRgba(pngBuf) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
-  console.log('=== agy-wallpaper-prism v2.5.2 Full Verification Harness ===');
+  console.log('=== agy-wallpaper-prism v2.6.0 Full Verification Harness ===');
   fs.mkdirSync(SCRATCH_ROOT, { recursive: true });
   fs.mkdirSync(DEFAULT_ARTIFACT_DIR, { recursive: true });
   const fixturesDir = path.join(SCRATCH_ROOT, 'fixtures');
@@ -206,9 +206,9 @@ async function main() {
   // =========================================================================
   // SUITE 1: Manifest, Bundle, Zero-Enable CDP Audit, Zero-PII & Byte Sync
   // =========================================================================
-  console.log('\n--- Suite 1: Manifest (v2.5.2), Zero-Enable CDP Audit, Zero-PII & Sync Checks ---');
+  console.log('\n--- Suite 1: Manifest (v2.6.0), Zero-Enable CDP Audit, Zero-PII & Sync Checks ---');
 
-  await check('plugin.json, package.json & 8-point v2.5.2 version anchors + GitHub repository metadata', '@gentle-skin-architect', () => {
+  await check('plugin.json, package.json & 8-point v2.6.0 version anchors + GitHub repository metadata', '@gentle-skin-architect', () => {
     const pPath = path.join(REPO_ROOT, 'plugin.json');
     const pkgPath = path.join(REPO_ROOT, 'package.json');
     const readmePath = path.join(REPO_ROOT, 'README.md');
@@ -229,14 +229,14 @@ async function main() {
     const badKeys = Object.keys(raw).filter((k) => !ALLOWED_PLUGIN_JSON_KEYS.has(k));
     assert.deepEqual(badKeys, [], `Forbidden keys in plugin.json: ${badKeys.join(', ')}`);
     assert.equal(raw.name, 'agy-wallpaper-prism');
-    assert.equal(raw.version, '2.5.2', `Expected plugin.json version 2.5.2, got ${raw.version}`);
-    assert.equal(pkg.version, '2.5.2', `Expected package.json version 2.5.2, got ${pkg.version}`);
-    assert.match(readme, /\*\*Version\*\*:\s*`2\.5\.2`/, 'Expected README.md **Version**: `2.5.2`');
-    assert.match(schemaSrc, /export const PLUGIN_VERSION\s*=\s*'2\.5\.2'/, 'Expected schema.mjs PLUGIN_VERSION = 2.5.2');
-    assert.match(schemaSrc, /skinVersion:\s*'2\.5\.2'/, 'Expected schema.mjs PRISM_DOM.skinVersion = 2.5.2');
-    assert.match(wallInjectSrc, /var VERSION\s*=\s*'2\.5\.2'/, 'Expected wallpaper-inject.js VERSION = 2.5.2');
-    assert.match(panelInjectSrc, /var VERSION\s*=\s*'2\.5\.2'/, 'Expected panel-inject.js VERSION = 2.5.2');
-    assert.match(inspectorInjectSrc, /var VERSION\s*=\s*'2\.5\.2'/, 'Expected inspector-inject.js VERSION = 2.5.2');
+    assert.equal(raw.version, '2.6.0', `Expected plugin.json version 2.6.0, got ${raw.version}`);
+    assert.equal(pkg.version, '2.6.0', `Expected package.json version 2.6.0, got ${pkg.version}`);
+    assert.match(readme, /\*\*Version\*\*:\s*`2\.6\.0`/, 'Expected README.md **Version**: `2.6.0`');
+    assert.match(schemaSrc, /export const PLUGIN_VERSION\s*=\s*'2\.6\.0'/, 'Expected schema.mjs PLUGIN_VERSION = 2.6.0');
+    assert.match(schemaSrc, /skinVersion:\s*'2\.6\.0'/, 'Expected schema.mjs PRISM_DOM.skinVersion = 2.6.0');
+    assert.match(wallInjectSrc, /var VERSION\s*=\s*'2\.6\.0'/, 'Expected wallpaper-inject.js VERSION = 2.6.0');
+    assert.match(panelInjectSrc, /var VERSION\s*=\s*'2\.6\.0'/, 'Expected panel-inject.js VERSION = 2.6.0');
+    assert.match(inspectorInjectSrc, /var VERSION\s*=\s*'2\.6\.0'/, 'Expected inspector-inject.js VERSION = 2.6.0');
     assert.equal(raw.logo, 'assets/logo.svg');
     const repoUrl = typeof raw.repository === 'object' ? raw.repository?.url : raw.repository;
     assert.ok(
@@ -303,11 +303,11 @@ async function main() {
     assert.ok(md.includes('sidecar://agy-wallpaper-prism/prism_studio/'), 'Missing sidecar:// pill link');
     assert.ok(md.includes('customization://agy-wallpaper-prism'), 'Missing customization:// link');
     assert.ok(!md.includes('plugin://') && !md.includes('plugins://'), 'Dead plugin:// scheme found in SKILL.md');
-    assert.ok(md.includes('2.5.2'), 'Expected 2.5.2 version marker in SKILL.md');
+    assert.ok(md.includes('2.6.0'), 'Expected 2.6.0 version marker in SKILL.md');
     return `logo=${svg.length}B, SKILL.md valid`;
   });
 
-  await check('sidecars/prism_studio/sidecar.json AUX_PANE contract & gentle `on-failure` restart_policy', '@resilience-designer', () => {
+  await check('sidecars/prism_studio/sidecar.json AUX_PANE contract, gentle `on-failure` restart_policy & zero `agent_permissions`', '@resilience-designer', () => {
     const scPath = path.join(REPO_ROOT, 'sidecars', 'prism_studio', 'sidecar.json');
     assert.ok(fs.existsSync(scPath), 'sidecars/prism_studio/sidecar.json missing');
     const sc = JSON.parse(fs.readFileSync(scPath, 'utf8'));
@@ -315,9 +315,14 @@ async function main() {
     assert.deepEqual(sc.args, ['main.mjs']);
     assert.equal(sc.restart_policy, 'on-failure', `Expected restart_policy="on-failure", got ${sc.restart_policy}`);
     assert.equal(sc.has_web_ui, true);
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(sc, 'agent_permissions'),
+      false,
+      'sidecar.json must NOT declare agent_permissions (triggers v2.42+ Needs Review)',
+    );
     assert.equal(sc.ui_config?.views?.[0]?.path, '/');
     assert.equal(sc.ui_config?.views?.[0]?.entrypoint, 'SIDECAR_UI_ENTRYPOINT_AUX_PANE');
-    return 'AUX_PANE + restart_policy=on-failure';
+    return 'AUX_PANE + restart_policy=on-failure + 0 agent_permissions';
   });
 
   await check('sidecars/prism_studio/index.html single-file inlined bundle & #app 100% height lock', '@crash-forensics / @resilience-designer', async () => {
@@ -337,12 +342,12 @@ async function main() {
     assert.ok(html.includes('prism-update-card'), 'Bundled index.html missing #prism-update-card');
     assert.ok(html.includes('mini-blur-veil'), 'Bundled index.html missing .mini-blur-veil');
     assert.ok(html.includes('class="agy-prism-root"'), 'Bundled index.html missing Req #6 #app.agy-prism-root guard');
-    assert.ok(html.includes('prism-region-group'), 'Bundled index.html missing v2.5.2 .prism-region-group 12-region accordions');
+    assert.ok(html.includes('prism-region-group'), 'Bundled index.html missing v2.6.0 .prism-region-group 12-region accordions');
     assert.ok(html.includes('toggle-preview-live'), 'Bundled index.html missing v2.2.0 toggle-preview-live static-first action');
     assert.ok(html.includes('agy-prism-visual-editor'), 'Bundled index.html missing v2.2.0 .agy-prism-visual-editor');
-    assert.ok(html.includes('2.5.2'), 'Bundled index.html missing inlined v2.5.2 version marker');
+    assert.ok(html.includes('2.6.0'), 'Bundled index.html missing inlined v2.6.0 version marker');
     assert.equal(html.includes('\r'), false, 'Bundled index.html must be pure LF (0 CR/CRLF)');
-    return `${Math.round(html.length / 1024)} KB inlined v2.5.2 pure-LF bundle`;
+    return `${Math.round(html.length / 1024)} KB inlined v2.6.0 pure-LF bundle`;
   });
 
   await check('Syntax check (`node --check`) across all JS/MJS entrypoints & test modules', '@resilience-designer', () => {
@@ -5812,13 +5817,14 @@ async function main() {
     );
 
     // 1) SemVer unit checks (`isNewerVersion(candidate, current)`)
-    assert.equal(compareSemver('2.5.2', '2.4.0'), 1);
-    assert.equal(compareSemver('v2.5.2', '2.5.2'), 0);
-    assert.equal(compareSemver('2.5.2-beta.1', '2.5.2'), -1);
-    assert.equal(compareSemver('2.5.2+build.42', '2.5.2'), 0);
-    assert.equal(isNewerVersion('2.5.2', '2.4.0'), true);
-    assert.equal(isNewerVersion('2.4.0', '2.5.2'), false);
-    assert.equal(isNewerVersion('2.5.2-rc.1', '2.5.2'), false);
+    assert.equal(compareSemver('2.6.0', '2.5.2'), 1);
+    assert.ok(compareSemver('2.6.0', '2.4.0') > 0);
+    assert.equal(compareSemver('v2.6.0', '2.6.0'), 0);
+    assert.equal(compareSemver('2.6.0-beta.1', '2.6.0'), -1);
+    assert.equal(compareSemver('2.6.0+build.42', '2.6.0'), 0);
+    assert.equal(isNewerVersion('2.6.0', '2.4.0'), true);
+    assert.equal(isNewerVersion('2.4.0', '2.6.0'), false);
+    assert.equal(isNewerVersion('2.6.0-rc.1', '2.6.0'), false);
     assert.equal(parseSemver('not-a-version'), null);
 
     // 2) `tar-safe.mjs` hostile archive rejection (Zip-Slip, absolute, symlink, hardlink, Windows reserved, case collision)
@@ -5886,7 +5892,7 @@ async function main() {
 
     const healthzRes = await invokeServerInMemory(studio.server, { method: 'GET', url: '/api/healthz', headers: { Host: '127.0.0.1:53040' } });
     assert.equal(healthzRes.status, 200);
-    assert.equal(healthzRes.json().version, '2.5.2');
+    assert.equal(healthzRes.json().version, '2.6.0');
     assert.notEqual(healthzRes.headers['access-control-allow-origin'], '*', '/api/healthz must NOT emit wildcard CORS');
 
     const badOriginApply = await invokeServerInMemory(studio.server, {
@@ -5922,11 +5928,11 @@ async function main() {
     assert.equal(gitCheckoutApply.status, 409, `POST /api/update/apply in .git checkout expected 409, got ${gitCheckoutApply.status}`);
     assert.equal(gitCheckoutApply.json().code, 'ERR_GIT_DEV_CHECKOUT');
 
-    // 4) Build deterministic v2.5.2 release tarball (all real runtime files) & test (a) Offline fail-safe, (b) Temp-plugin-dir swap, (c) Mid-sync rollback!
+    // 4) Build deterministic v2.6.0 release tarball (all real runtime files) & test (a) Offline fail-safe, (b) Temp-plugin-dir swap, (c) Mid-sync rollback!
     const pkg240Map = collectDirectoryFilesMap(REPO_ROOT);
     const mockTarGz = createDeterministicTarGz(pkg240Map);
     const mockSha256 = createHash('sha256').update(mockTarGz).digest('hex');
-    const mockShaText = `${mockSha256}  agy-wallpaper-prism-v2.5.2.tar.gz\n`;
+    const mockShaText = `${mockSha256}  agy-wallpaper-prism-v2.6.0.tar.gz\n`;
 
     const makeMockGhFetch = ({ offline = false } = {}) => async (url) => {
       const u = String(url || '');
@@ -5942,19 +5948,19 @@ async function main() {
           headers: new Map([['content-type', 'application/json']]),
           async json() {
             return {
-              tag_name: 'v2.5.2',
-              html_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/tag/v2.5.2',
-              body: 'Release v2.5.2 mock notes',
-              published_at: '2026-12-10T00:00:00Z',
+              tag_name: 'v2.6.0',
+              html_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/tag/v2.6.0',
+              body: 'Release v2.6.0 mock notes',
+              published_at: '2026-12-28T00:00:00Z',
               assets: [
                 {
-                  name: 'agy-wallpaper-prism-v2.5.2.tar.gz',
-                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.5.2/agy-wallpaper-prism-v2.5.2.tar.gz',
+                  name: 'agy-wallpaper-prism-v2.6.0.tar.gz',
+                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.6.0/agy-wallpaper-prism-v2.6.0.tar.gz',
                   size: mockTarGz.length,
                 },
                 {
-                  name: 'agy-wallpaper-prism-v2.5.2.tar.gz.sha256',
-                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.5.2/agy-wallpaper-prism-v2.5.2.tar.gz.sha256',
+                  name: 'agy-wallpaper-prism-v2.6.0.tar.gz.sha256',
+                  browser_download_url: 'https://github.com/azwosile/agy-wallpaper-prism/releases/download/v2.6.0/agy-wallpaper-prism-v2.6.0.tar.gz.sha256',
                   size: Buffer.byteLength(mockShaText, 'utf8'),
                 },
               ],
@@ -6036,23 +6042,23 @@ async function main() {
       assert.notEqual(stResp.headers['access-control-allow-origin'], '*', '/api/update/status must NOT emit wildcard CORS');
       const stJson = stResp.json();
       assert.equal(stJson.hasUpdate, true, `Expected mock GitHub release hasUpdate=true, got ${JSON.stringify(stJson)}`);
-      assert.equal(stJson.latestVersion, '2.5.2');
+      assert.equal(stJson.latestVersion, '2.6.0');
       assert.equal(stJson.canAutoUpdate, true);
 
       const applyResp = await invokeServerInMemory(updSrv.server, {
         method: 'POST',
         url: '/api/update/apply',
         headers: { Host: '127.0.0.1:53040', 'X-Sidecar-Token': UPD_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetVersion: '2.5.2' }),
+        body: JSON.stringify({ targetVersion: '2.6.0' }),
       });
       assert.equal(applyResp.status, 200, `Mock /api/update/apply expected 200, got ${applyResp.status}: ${applyResp.text()}`);
       const applyJson = applyResp.json();
       assert.equal(applyJson.ok, true);
-      assert.equal(applyJson.toVersion, '2.5.2');
-      assert.equal(JSON.parse(fs.readFileSync(path.join(swapPluginDir, 'plugin.json'), 'utf8')).version, '2.5.2');
+      assert.equal(applyJson.toVersion, '2.6.0');
+      assert.equal(JSON.parse(fs.readFileSync(path.join(swapPluginDir, 'plugin.json'), 'utf8')).version, '2.6.0');
       assert.equal(fs.readFileSync(path.join(swapPluginDir, '.prism-install-id'), 'utf8'), 'keep-this-install-id-12345\n', '.prism-install-id was NOT preserved across update swap!');
-      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'engine', 'updater.mjs')), 'New v2.5.2 file missing after swap');
-      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'host', 'inspector-inject.js')), 'New v2.5.2 inspector-inject.js missing after swap');
+      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'engine', 'updater.mjs')), 'New v2.6.0 file missing after swap');
+      assert.ok(fs.existsSync(path.join(swapPluginDir, 'src', 'host', 'inspector-inject.js')), 'New v2.6.0 inspector-inject.js missing after swap');
     } finally {
       await updSrv.close().catch(() => {});
     }
@@ -6082,7 +6088,7 @@ async function main() {
       },
     });
     await assert.rejects(
-      () => rbUpdater.applyUpdate({ targetVersion: '2.5.2' }),
+      () => rbUpdater.applyUpdate({ targetVersion: '2.6.0' }),
       (err) => err && (err.code === 'ENOSPC' || String(err.message || '').includes('Simulated disk full')),
       'Mid-sync ENOSPC failure must reject after synchronous rollback',
     );
@@ -6090,7 +6096,7 @@ async function main() {
     assert.equal(JSON.parse(fs.readFileSync(path.join(rbPluginDir, 'plugin.json'), 'utf8')).version, '2.1.0', 'Rollback did not restore original plugin.json 2.1.0!');
     assert.equal(fs.readFileSync(path.join(rbPluginDir, '.prism-install-id'), 'utf8'), 'keep-this-install-id-12345\n', 'Rollback did not preserve .prism-install-id!');
 
-    return `SemVer + ${hostileCases.length} hostile tar rejections + Host 403 + Origin 403/Token 401/CT 415/Git 409 + offline fail-safe + swap (2.1.0->2.5.2) & ENOSPC rollback verified`;
+    return `SemVer + ${hostileCases.length} hostile tar rejections + Host 403 + Origin 403/Token 401/CT 415/Git 409 + offline fail-safe + swap (2.1.0->2.6.0) & ENOSPC rollback verified`;
   });
 
   await check('Req #7: `scripts/pack-release.mjs` 3-Artifact Release Bundle (`.tar.gz` + `.sha256` + `.zip`) & `dist/` Gitignore', '@exec-build-release / @exec-tests', async () => {
@@ -6103,8 +6109,8 @@ async function main() {
 
     const scratchDist = path.join(SCRATCH_ROOT, 'dist-verify');
     const pack = await packReleaseBundle({ sourceRoot: REPO_ROOT, outDir: scratchDist, skipBuild: true });
-    assert.equal(pack.version, '2.5.2');
-    assert.equal(pack.tag, 'v2.5.2');
+    assert.equal(pack.version, '2.6.0');
+    assert.equal(pack.tag, 'v2.6.0');
     assert.ok(fs.existsSync(pack.tarPath), 'Missing .tar.gz release artifact');
     assert.ok(fs.existsSync(pack.shaPath), 'Missing .tar.gz.sha256 release artifact');
     assert.ok(fs.existsSync(pack.zipPath), 'Missing .zip release artifact');
@@ -6119,11 +6125,11 @@ async function main() {
     assert.equal(zipBuf.readUInt32LE(0), 0x04034b50, 'ZIP missing PK\\x03\\x04 Local File Header magic');
     assert.ok(zipBuf.includes(Buffer.from([0x50, 0x4b, 0x05, 0x06])), 'ZIP missing PK\\x05\\x06 EOCD signature');
 
-    validateTarGzArchive(tarBuf, { expectedVersion: '2.5.2' });
+    validateTarGzArchive(tarBuf, { expectedVersion: '2.6.0' });
     const extractDir = path.join(SCRATCH_ROOT, 'dist-extract');
     extractSafeTarGz({ tarGzBuffer: tarBuf, destDir: extractDir });
     const staged = validateStagedPlugin({ stageDir: extractDir, currentVersion: '2.3.0', requireNewerVersion: true });
-    assert.equal(staged.version, '2.5.2');
+    assert.equal(staged.version, '2.6.0');
     assert.ok(staged.requiredFiles.includes('src/host/inspector-inject.js'), 'tar-safe REQUIRED_RUNTIME_FILES missing src/host/inspector-inject.js');
     assert.ok(fs.existsSync(path.join(extractDir, 'src', 'host', 'inspector-inject.js')), 'Extracted bundle missing src/host/inspector-inject.js');
 
@@ -9196,6 +9202,132 @@ async function main() {
         /* ignore cleanup errors */
       }
     }
+  });
+
+  await check('S2-15: `v2.6.0` Forward-Compat 15-Key Allowlist, `selectHubTargets` `antigravity-file://`/`ui://` Exclusion, Studio Color Parser (`#rgb`/`rgb()`/`rgba()`/`oklch()`) & Static `host-native` / Diff / Viewer CSS', '@exec-v26-tests', async () => {
+    const tarSafe = await import(pathToFileURL(path.join(REPO_ROOT, 'src', 'engine', 'tar-safe.mjs')).href);
+    const packMod = await import(pathToFileURL(path.join(REPO_ROOT, 'scripts', 'pack-release.mjs')).href);
+    const { selectHubTargets } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'sidecars', 'prism_studio', 'cdp-bridge.mjs')).href
+    );
+    const { parseCssColorToRgb, inferPolarityFromCssVars } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'src', 'studio-ui', 'optics.mjs')).href
+    );
+    const { buildStaticCssSheet } = await import(
+      pathToFileURL(path.join(REPO_ROOT, 'src', 'host', 'index.mjs')).href
+    );
+
+    // 1) Forward-compat 15-key manifest allowlist in BOTH tar-safe.mjs & pack-release.mjs
+    const official15 = [
+      '$schema',
+      'name',
+      'displayName',
+      'description',
+      'version',
+      'logo',
+      'suggestedPrompts',
+      'skills',
+      'author',
+      'homepage',
+      'repository',
+      'license',
+      'keywords',
+      'disabled',
+      'extensions',
+    ];
+    for (const k of official15) {
+      assert.ok(tarSafe.ALLOWED_PLUGIN_JSON_KEYS.includes(k), `tar-safe ALLOWED_PLUGIN_JSON_KEYS missing "${k}"`);
+      assert.ok(packMod.ALLOWED_PLUGIN_JSON_KEYS.has(k), `pack-release ALLOWED_PLUGIN_JSON_KEYS missing "${k}"`);
+    }
+    assert.equal(tarSafe.ALLOWED_PLUGIN_JSON_KEYS.length, 15, 'Expected exactly 15 keys in tar-safe ALLOWED_PLUGIN_JSON_KEYS');
+    assert.equal(packMod.ALLOWED_PLUGIN_JSON_KEYS.size, 15, 'Expected exactly 15 keys in pack-release ALLOWED_PLUGIN_JSON_KEYS');
+
+    // Verify validateStagedPlugin accepts a staged bundle with all 15 official keys and rejects unknown keys
+    const stage15Dir = path.join(SCRATCH_ROOT, 'v26-stage-15');
+    const filesMap15 = tarSafe.collectDirectoryFilesMap(REPO_ROOT);
+    const manifest15 = {
+      ...JSON.parse(filesMap15.get('plugin.json').toString('utf8')),
+      $schema: 'https://antigravity.google/schemas/v1/plugin.json',
+      skills: ['./skills'],
+      license: 'MIT',
+      keywords: ['wallpaper', 'glass'],
+      extensions: { 'com.google.antigravity': {} },
+      version: '2.7.0',
+    };
+    const pkg15 = { ...JSON.parse(filesMap15.get('package.json').toString('utf8')), version: '2.7.0' };
+    filesMap15.set('plugin.json', Buffer.from(JSON.stringify(manifest15, null, 2) + '\n', 'utf8'));
+    filesMap15.set('package.json', Buffer.from(JSON.stringify(pkg15, null, 2) + '\n', 'utf8'));
+    const tar15 = tarSafe.createDeterministicTarGz(filesMap15);
+    tarSafe.extractSafeTarGz({ tarGzBuffer: tar15, destDir: stage15Dir });
+    const staged15 = tarSafe.validateStagedPlugin({ stageDir: stage15Dir, currentVersion: '2.6.0', requireNewerVersion: true });
+    assert.equal(staged15.version, '2.7.0');
+    packMod.validateTarGzArchive(tar15, { expectedVersion: '2.7.0' });
+
+    const stageBadDir = path.join(SCRATCH_ROOT, 'v26-stage-bad');
+    fs.cpSync(stage15Dir, stageBadDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(stageBadDir, 'plugin.json'),
+      JSON.stringify({ ...manifest15, evilKey: true }, null, 2) + '\n',
+      'utf8',
+    );
+    assert.throws(
+      () => tarSafe.validateStagedPlugin({ stageDir: stageBadDir, currentVersion: '2.6.0', requireNewerVersion: true }),
+      /ERR_INVALID_BUNDLE/,
+      'validateStagedPlugin must reject disallowed keys beyond official 15',
+    );
+
+    // 2) selectHubTargets defensively excludes antigravity-file:// and ui://
+    const filteredTargets = selectHubTargets([
+      { id: 'file-viewer', type: 'page', title: 'Antigravity File Viewer', url: 'antigravity-file://preview/demo.svg', webSocketDebuggerUrl: 'ws://127.0.0.1:9339/devtools/page/file-viewer' },
+      { id: 'mcp-app-ui', type: 'page', title: 'Antigravity MCP App', url: 'ui://mcp-app/dashboard', webSocketDebuggerUrl: 'ws://127.0.0.1:9339/devtools/page/mcp-app-ui' },
+      { id: 'real-hub', type: 'page', title: 'Antigravity', url: 'https://127.0.0.1:9443/index.html', webSocketDebuggerUrl: 'ws://127.0.0.1:9339/devtools/page/real-hub' },
+    ]);
+    assert.deepEqual(filteredTargets.map((t) => t.id), ['real-hub'], 'selectHubTargets must exclude antigravity-file:// and ui://');
+
+    // 3) Studio CSS color parser: #rgb, #rrggbb, rgb(), rgba(), oklch()
+    assert.deepEqual(parseCssColorToRgb('#fff').slice(0, 3), [255, 255, 255]);
+    assert.deepEqual(parseCssColorToRgb('#09f').slice(0, 3), [0, 153, 255]);
+    assert.deepEqual(parseCssColorToRgb('#1a2b3c').slice(0, 3), [26, 43, 60]);
+    assert.deepEqual(parseCssColorToRgb('rgb(240, 245, 250)').slice(0, 3), [240, 245, 250]);
+    assert.deepEqual(parseCssColorToRgb('rgba(16 20 28 / 0.9)').slice(0, 3), [16, 20, 28]);
+    const okLight = parseCssColorToRgb('oklch(0.96 0.01 120)');
+    const okDark = parseCssColorToRgb('oklch(0.18 0.02 260)');
+    assert.ok(okLight && okLight[0] > 220 && okLight[1] > 220 && okLight[2] > 220, `Unexpected light oklch RGB: ${JSON.stringify(okLight)}`);
+    assert.ok(okDark && okDark[0] < 45 && okDark[1] < 45 && okDark[2] < 55, `Unexpected dark oklch RGB: ${JSON.stringify(okDark)}`);
+    assert.equal(inferPolarityFromCssVars({ '--background': '#fff' }), 'light');
+    assert.equal(inferPolarityFromCssVars({ '--background': '#111' }), 'dark');
+    assert.equal(inferPolarityFromCssVars({ '--background': 'rgb(245, 247, 250)' }), 'light');
+    assert.equal(inferPolarityFromCssVars({ '--background': 'rgba(18, 19, 24, 1)' }), 'dark');
+    assert.equal(inferPolarityFromCssVars({ '--background': 'oklch(0.95 0.01 100)' }), 'light');
+    assert.equal(inferPolarityFromCssVars({ '--background': 'oklch(0.20 0.02 250)' }), 'dark');
+
+    // 4) Static CSS host-native passthrough, light-mode diff gutters, Enhanced File Viewer & native wallpaper coexistence
+    const staticHostNative = buildStaticCssSheet({
+      skinEnabled: true,
+      config: { colorScheme: 'host-native', themeMode: 'auto' },
+      activeItem: { id: 'test-img', kind: 'image', mediaUrl: 'http://127.0.0.1:53040/media/test.png' },
+    });
+    for (const forbiddenVar of ['--primary:', '--link:', '--sidebar:', '--card:', '--border:', '--popover:', '--muted-foreground:']) {
+      assert.equal(
+        staticHostNative.includes(forbiddenVar),
+        false,
+        `Static CSS under host-native must NOT clobber ${forbiddenVar}`,
+      );
+    }
+    assert.ok(staticHostNative.includes('--prism-diff-ins-gutter-bg: rgba(22, 163, 74, 0.30)'), 'Static CSS missing light-mode diff gutter readability token');
+    assert.ok(staticHostNative.includes('[data-testid="svg-preview"]'), 'Static CSS missing Enhanced File Viewer SVG preview backing');
+    assert.ok(staticHostNative.includes('[data-testid="table-viewer"]'), 'Static CSS missing Enhanced File Viewer CSV/TSV backing');
+    assert.ok(staticHostNative.includes('img[data-theme-wallpaper]'), 'Static CSS missing native theme wallpaper suppression');
+    assert.ok(staticHostNative.includes('data-agy-theme*="light"'), 'Static CSS missing data-agy-theme light polarity selector');
+    assert.ok(staticHostNative.includes(':not([data-testid*="greeting"])'), 'Static CSS missing tightened .surface-glass exclusion');
+
+    const staticDisabled = buildStaticCssSheet({
+      skinEnabled: false,
+      config: { colorScheme: 'host-native' },
+    });
+    assert.equal(staticDisabled.includes('data-theme-wallpaper'), false, 'Disabled static CSS must not hide native theme wallpapers');
+
+    return '15-key forward-compat allowlist + antigravity-file:// & ui:// filtered + oklch/rgb/#rgb color parser + static host-native/diff/viewer CSS verified';
   });
 
   // =========================================================================
@@ -14037,7 +14169,7 @@ async function main() {
       };
 
       compiledInspector.runInContext(vmCtx);
-      assert.equal(vmWin.__agyPrismInspector.version, '2.5.2');
+      assert.equal(vmWin.__agyPrismInspector.version, '2.6.0');
       assert.equal(vmWin.__agyPrismInspector.active(), true);
       assert.equal(vmHtml.getAttribute('data-agy-prism-inspector'), 'picking');
       assert.equal(vmBodyMutations, 0, `#15 CN l10n violated: inspector mutated <body> ${vmBodyMutations} times!`);
@@ -17564,7 +17696,7 @@ async function main() {
             styleCss: style ? style.textContent : '',
           };
         })()`);
-        assert.equal(handoff.version, '2.5.2', `S3-13: expected panel version 2.5.2, got ${handoff.version}`);
+        assert.equal(handoff.version, '2.6.0', `S3-13: expected panel version 2.6.0, got ${handoff.version}`);
         assert.equal(handoff.open, true, 'S3-13: Ctrl+Alt+W did not open Quick Prism');
         assert.equal(handoff.isLazyStub, false, 'S3-13: #agy-prism-pill stayed a lazy stub after panel.js loaded');
         assert.equal(handoff.inFooter, true, 'S3-13: #agy-prism-pill detached from .agy-composer-footer after panel.js handoff');
@@ -18068,6 +18200,436 @@ async function main() {
       } finally {
         await browser.closePage(multiPanePage).catch(() => {});
         await browser.closePage(hubPillPage).catch(() => {});
+      }
+    });
+
+    await check('S3-14: `v2.6.0` Official `/theme` Coexistence (Native Wallpaper Suppress/Restore, `host-native` Non-Clobber + Sidecar Skip, `.surface-glass` Greeting/ScrollTop/Floating Composer, `data-agy-theme` Polarity, Floating Composer Clearance & Enhanced File Viewer E2E)', '@exec-v26-tests', async () => {
+      const { buildHostMicroBootstrap } = await import(
+        pathToFileURL(path.join(REPO_ROOT, 'sidecars', 'prism_studio', 'cdp-bridge.mjs')).href
+      );
+      const { buildClientSkinPayload } = await import(
+        pathToFileURL(path.join(REPO_ROOT, 'src', 'host', 'index.mjs')).href
+      );
+
+      await engine.applyWallpaper(auroraItem.id, {
+        skinEnabled: true,
+        startupMode: 'gentle-auto',
+        colorScheme: 'host-native',
+        accentMode: 'palette',
+        themeMode: 'auto',
+        layoutMode: 'islands',
+        glassSurfaces: true,
+        glassOpacity: 0.76,
+        glassBlur: 16,
+        triggerMode: 'both',
+      });
+
+      const v26HubPage = await browser.openPage({
+        url: `${HUB_MOCK_ORIGIN}/hub`,
+        requestHandler: universalHttpRouter,
+      });
+      const v26StudioPage = await browser.openPage({
+        url: `${studio.origin}/?token=${encodeURIComponent(SIDECAR_TEST_TOKEN)}`,
+        requestHandler: universalHttpRouter,
+      });
+
+      try {
+        // Inject v2.36-v2.43 mock host elements: custom /theme CSS vars, native wallpaper <img>s,
+        // Home frosted greeting pill, scroll-to-top button, Floating Composer pill, sibling sidecar iframe,
+        // seasonal snow-dismiss button, and Enhanced File Viewer CSV/SVG previews!
+        await v26HubPage.evaluate(`(() => {
+          const root = document.getElementById('root');
+          const style = document.createElement('style');
+          style.id = 'mock-v243-custom-theme';
+          style.textContent = \`
+            body, body.dark, body.light, body[data-agy-theme] {
+              --primary: #ff9933;
+              --link: #ffbb66;
+              --sidebar: #18131d;
+              --card: #221b2a;
+              --border: #443355;
+              --popover: #2a2033;
+              --muted-foreground: #bca8cc;
+            }
+            .v26-frosted-greeting.surface-glass,
+            .v26-scroll-top.surface-glass,
+            .v26-floating-comp.surface-glass {
+              background-color: rgba(255, 255, 255, 0.14);
+              backdrop-filter: blur(18px);
+            }
+          \`;
+          document.head.appendChild(style);
+
+          // Native theme wallpaper <img> inside #root (explicit + full-bleed pointer-events-none)
+          const nativeExplicit = document.createElement('img');
+          nativeExplicit.id = 'v26-native-wall-explicit';
+          nativeExplicit.setAttribute('data-theme-wallpaper', 'home');
+          nativeExplicit.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:0;';
+          nativeExplicit.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+          root.prepend(nativeExplicit);
+
+          const nativeGeneric = document.createElement('img');
+          nativeGeneric.id = 'v26-native-wall-generic';
+          nativeGeneric.alt = '';
+          nativeGeneric.className = 'pointer-events-none';
+          nativeGeneric.style.cssText = 'position:absolute;inset:0;width:1280px;height:800px;object-fit:cover;pointer-events:none;z-index:0;';
+          nativeGeneric.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+          root.prepend(nativeGeneric);
+
+          // Content image inside user bubble (MUST NEVER be suppressed!)
+          const msgBubble = document.getElementById('v235-user-bubble');
+          if (msgBubble) {
+            const msgImg = document.createElement('img');
+            msgImg.id = 'v26-chat-attachment-img';
+            msgImg.style.cssText = 'width:120px;height:80px;display:block;';
+            msgImg.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+            msgBubble.appendChild(msgImg);
+          }
+
+          // New v2.36-v2.43 .surface-glass elements that MUST NOT be turned into solid popovers
+          const greeting = document.createElement('div');
+          greeting.id = 'v26-greeting-pill';
+          greeting.className = 'v26-frosted-greeting surface-glass';
+          greeting.setAttribute('data-testid', 'home-greeting-pill');
+          greeting.textContent = 'Good afternoon';
+          root.appendChild(greeting);
+
+          const scrollTop = document.createElement('button');
+          scrollTop.id = 'v26-scroll-top-btn';
+          scrollTop.className = 'v26-scroll-top surface-glass agy-scroll-top';
+          scrollTop.setAttribute('data-testid', 'scroll-to-top');
+          scrollTop.textContent = 'Top';
+          root.appendChild(scrollTop);
+
+          // Floating Composer pill placed BEFORE main composer in DOM to verify both micro-loader & panel-inject skip it!
+          const floatComp = document.createElement('div');
+          floatComp.id = 'v26-floating-composer';
+          floatComp.className = 'v26-floating-comp surface-glass agy-floating-composer';
+          floatComp.setAttribute('data-floating-composer', 'true');
+          floatComp.setAttribute('data-browser-occluder', 'true');
+          floatComp.style.cssText = 'position:fixed;left:420px;bottom:14px;width:480px;height:52px;z-index:30;';
+          const floatFooter = document.createElement('div');
+          floatFooter.id = 'v26-floating-composer-footer';
+          floatFooter.className = 'agy-composer-footer';
+          floatFooter.style.cssText = 'display:flex;width:200px;height:28px;';
+          floatComp.appendChild(floatFooter);
+          root.prepend(floatComp);
+
+          // Sibling sidecar iframe probe to verify syncSidecarIframes skips host-native broadcasts
+          window.__siblingThemeMsgs = [];
+          const sibFrame = document.createElement('iframe');
+          sibFrame.id = 'v26-sibling-sidecar';
+          sibFrame.setAttribute('data-testid', 'sidecar-iframe');
+          sibFrame.srcdoc = '<!doctype html><html><body>sibling</body></html>';
+          document.body.appendChild(sibFrame);
+          Object.defineProperty(sibFrame, 'contentWindow', {
+            configurable: true,
+            value: {
+              postMessage(msg) {
+                window.__siblingThemeMsgs.push(msg);
+              },
+            },
+          });
+
+          // v2.38 seasonal snow dismiss sibling before .surface-composer-card
+          const compBox = document.getElementById('antigravity.agentSidePanelInputBox');
+          if (compBox) {
+            const snowBar = document.createElement('div');
+            snowBar.id = 'v26-snow-overlay';
+            snowBar.setAttribute('data-testid', 'seasonal-snow-banner');
+            snowBar.style.cssText = 'background-color:rgba(180,220,255,0.45);border:1px solid rgba(255,255,255,0.5);';
+            compBox.prepend(snowBar);
+          }
+
+          // v2.43 Enhanced File Viewer CSV & SVG preview frames inside [data-side-panel-body]
+          const sideBody = document.querySelector('[data-side-panel-body]');
+          if (sideBody) {
+            const csvEl = document.createElement('div');
+            csvEl.id = 'v26-csv-viewer';
+            csvEl.setAttribute('data-testid', 'table-viewer');
+            csvEl.textContent = 'col1,col2';
+            sideBody.appendChild(csvEl);
+
+            const svgEl = document.createElement('div');
+            svgEl.id = 'v26-svg-preview';
+            svgEl.setAttribute('data-testid', 'svg-preview');
+            svgEl.textContent = '<svg/>';
+            sideBody.appendChild(svgEl);
+          }
+
+          // v2.43.1 Live Bug 1 regression fixture: simulate late-injected sibling workspace style
+          // (ag-ws-host-workspace-styles) painting solid black #070708 across [data-side-panel-strip]
+          // and [class*="@container/titlebar"] when side/browser pane opens.
+          document.documentElement.setAttribute('data-ag-aux-panel-open', 'true');
+          document.documentElement.setAttribute('data-ag-browser-pane-open', 'true');
+          const mch = document.querySelector('[data-main-content-header]');
+          if (mch && !mch.querySelector('[class*="@container/titlebar"]')) {
+            const tb = document.createElement('div');
+            tb.id = 'v26-titlebar-inner';
+            tb.className = 'flex w-full min-w-0 select-none items-center justify-between @container/titlebar';
+            tb.textContent = 'Titlebar';
+            mch.appendChild(tb);
+          }
+          const siblingWsStyle = document.createElement('style');
+          siblingWsStyle.id = 'ag-ws-host-workspace-styles';
+          siblingWsStyle.textContent =
+            'html[data-ag-aux-panel-open="true"]:not(.ag-dynbg-active) [data-side-panel-strip]:not(.browser-hole-ancestor):not([data-browser-hole]):not([data-ag-browser-hole-anc="true"]),' +
+            'html[data-ag-browser-pane-open="true"]:not(.ag-dynbg-active) [class*="@container/titlebar"]:not(.browser-hole-ancestor):not([data-browser-hole]):not([data-ag-browser-hole-anc="true"]) {' +
+            '  background-color: rgb(7, 7, 8) !important;' +
+            '}';
+          document.head.appendChild(siblingWsStyle);
+
+          // v2.43.1 Live Bug 2 regression fixture:
+          // (a) host body[data-agy-theme] .agy-row-actions::before opaque backing rectangle
+          // (b) sibling data-ag-has-quick-pin="true" flex-expanding wrap (80px) so title is not double-faded
+          document.body.setAttribute('data-agy-theme', '');
+          const hostRowBeforeStyle = document.createElement('style');
+          hostRowBeforeStyle.id = 'v26-host-row-actions-before';
+          hostRowBeforeStyle.textContent =
+            'body[data-agy-theme] :is(.agy-sidebar-row, [data-testid="conversation-row-history"]) .agy-row-actions:not([data-flow-actions="true"])::before {' +
+            '  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;' +
+            '  background: linear-gradient(rgba(54, 65, 87, 0.45), rgba(54, 65, 87, 0.45));' +
+            '}';
+          document.head.appendChild(hostRowBeforeStyle);
+          const sbHost = document.querySelector('.agy-sidebar');
+          if (sbHost) {
+            const qpRow = document.createElement('div');
+            qpRow.id = 'v26-quickpin-row';
+            qpRow.setAttribute('data-testid', 'conversation-row-sidebar');
+            qpRow.setAttribute('data-ag-has-quick-pin', 'true');
+            qpRow.setAttribute('data-prism-force-hover', '1');
+            qpRow.className = 'relative w-full flex flex-row justify-between agy-sidebar-row group items-center';
+            qpRow.style.cssText = 'width: 240px;';
+            qpRow.innerHTML =
+              '<div id="v26-quickpin-title" class="relative flex gap-2 grow min-w-0 items-center pointer-events-none">' +
+                '<span class="truncate w-full">Antigravity Plugin Verification Title</span>' +
+              '</div>' +
+              '<div data-ag-quick-pin-actions-wrap="true" class="relative flex items-center shrink-0 ml-2" style="min-inline-size:80px;">' +
+                '<div id="v26-quickpin-actions" class="agy-row-actions absolute top-0 bottom-0 -right-1 flex items-center gap-0.5">' +
+                  '<button type="button">P</button><button type="button">A</button><button type="button">M</button>' +
+                '</div>' +
+                '<div class="agy-row-status"><span>3d</span></div>' +
+              '</div>';
+            sbHost.appendChild(qpRow);
+          }
+
+          // v2.43.1 Live Bug 3 regression fixture: Floating Composer .agy-floating-composer-pill.surface-composer
+          const floatPill = document.createElement('div');
+          floatPill.id = 'v26-floating-pill-onyx';
+          floatPill.className = 'agy-floating-composer-pill surface-composer';
+          floatPill.innerHTML = '<div id="v26-floating-pill-card" class="surface-composer-card">Ask...</div>';
+          document.getElementById('root').appendChild(floatPill);
+        })()`);
+
+        // Boot micro-loader + stage.js
+        await v26HubPage.evaluate(
+          buildHostMicroBootstrap({
+            hostOrigin: studio.origin,
+            capToken: studio.hostCapToken,
+            triggerMode: 'both',
+            startupMode: 'gentle-auto',
+            skinEnabled: true,
+          }),
+        );
+        const dl = Date.now() + 3500;
+        while (Date.now() < dl) {
+          if (await v26HubPage.evaluate(`document.documentElement.getAttribute('data-agy-prism-wallpaper') === 'ready'`)) break;
+          await sleep(40);
+        }
+
+        const stCur = await studio.getState();
+        const hostNativePayload = buildClientSkinPayload(stCur.config, stCur.activeItem, stCur.mediaOrigin, {
+          skinEnabled: true,
+        });
+        await v26HubPage.evaluate(`window.__agyPrism.applyPayload(${JSON.stringify(hostNativePayload)})`);
+        await sleep(80);
+
+        const activeAudit = await v26HubPage.evaluate(`(() => {
+          const bodyCs = getComputedStyle(document.body);
+          const pill = document.getElementById('agy-prism-pill');
+          const exWall = document.getElementById('v26-native-wall-explicit');
+          const genWall = document.getElementById('v26-native-wall-generic');
+          const chatImg = document.getElementById('v26-chat-attachment-img');
+          const greetingCs = getComputedStyle(document.getElementById('v26-greeting-pill'));
+          const scrollTopCs = getComputedStyle(document.getElementById('v26-scroll-top-btn'));
+          const floatCompCs = getComputedStyle(document.getElementById('v26-floating-composer'));
+          const snowCs = getComputedStyle(document.getElementById('v26-snow-overlay'));
+          const csvCs = getComputedStyle(document.getElementById('v26-csv-viewer'));
+          const svgCs = getComputedStyle(document.getElementById('v26-svg-preview'));
+          const stripEl = document.querySelector('[data-side-panel-strip]');
+          const titlebarEl = document.getElementById('v26-titlebar-inner');
+          const qpTitleCs = getComputedStyle(document.getElementById('v26-quickpin-title'));
+          const qpActBeforeCs = getComputedStyle(document.getElementById('v26-quickpin-actions'), '::before');
+          const floatPillCs = getComputedStyle(document.getElementById('v26-floating-pill-onyx'));
+          const floatPillCardCs = getComputedStyle(document.getElementById('v26-floating-pill-card'));
+          const styleOrder = [...document.head.querySelectorAll('style')].map((el) => el.id);
+          return {
+            wallpaperReady: document.documentElement.getAttribute('data-agy-prism-wallpaper'),
+            primary: bodyCs.getPropertyValue('--primary').trim(),
+            link: bodyCs.getPropertyValue('--link').trim(),
+            sidebar: bodyCs.getPropertyValue('--sidebar').trim(),
+            card: bodyCs.getPropertyValue('--card').trim(),
+            border: bodyCs.getPropertyValue('--border').trim(),
+            popover: bodyCs.getPropertyValue('--popover').trim(),
+            mutedFg: bodyCs.getPropertyValue('--muted-foreground').trim(),
+            siblingMsgCount: window.__siblingThemeMsgs.length,
+            explicitWallOpacity: getComputedStyle(exWall).opacity,
+            genericWallOpacity: getComputedStyle(genWall).opacity,
+            genericWallMarked: genWall.getAttribute('data-agy-prism-native-wall'),
+            chatImgOpacity: chatImg ? getComputedStyle(chatImg).opacity : 'missing',
+            greetingBg: greetingCs.backgroundColor,
+            scrollTopBg: scrollTopCs.backgroundColor,
+            floatCompBg: floatCompCs.backgroundColor,
+            lazyPillInFloating: Boolean(pill && pill.closest('#v26-floating-composer')),
+            lazyPillInMainFooter: Boolean(pill && pill.closest('.agy-composer-footer') && !pill.closest('#v26-floating-composer')),
+            snowBg: snowCs.backgroundColor,
+            csvBg: csvCs.backgroundColor,
+            svgBg: svgCs.backgroundColor,
+            stripBg: stripEl ? getComputedStyle(stripEl).backgroundColor : 'missing',
+            titlebarBg: titlebarEl ? getComputedStyle(titlebarEl).backgroundColor : 'missing',
+            prismAfterSiblingWs: styleOrder.indexOf('agy-prism-css') > styleOrder.indexOf('ag-ws-host-workspace-styles'),
+            qpActStop: getComputedStyle(document.getElementById('v26-quickpin-row')).getPropertyValue('--prism-act-stop').trim(),
+            qpActFade: getComputedStyle(document.getElementById('v26-quickpin-row')).getPropertyValue('--prism-act-fade').trim(),
+            qpTitleMask: qpTitleCs.maskImage || qpTitleCs.webkitMaskImage || '',
+            qpActBeforeContent: qpActBeforeCs.content,
+            qpActBeforeBgImg: qpActBeforeCs.backgroundImage,
+            floatPillBg: floatPillCs.backgroundColor,
+            floatPillCardBg: floatPillCardCs.backgroundColor,
+          };
+        })()`);
+
+        assert.equal(activeAudit.wallpaperReady, 'ready', 'S3-14: Prism stage did not reach ready state');
+        assert.equal(activeAudit.primary, '#ff9933', `S3-14: host-native clobbered --primary (${activeAudit.primary})`);
+        assert.equal(activeAudit.link, '#ffbb66', `S3-14: host-native clobbered --link (${activeAudit.link})`);
+        assert.equal(activeAudit.sidebar, '#18131d', `S3-14: host-native clobbered --sidebar (${activeAudit.sidebar})`);
+        assert.equal(activeAudit.card, '#221b2a', `S3-14: host-native clobbered --card (${activeAudit.card})`);
+        assert.equal(activeAudit.border, '#443355', `S3-14: host-native clobbered --border (${activeAudit.border})`);
+        assert.equal(activeAudit.popover, '#2a2033', `S3-14: host-native clobbered --popover (${activeAudit.popover})`);
+        assert.equal(activeAudit.mutedFg, '#bca8cc', `S3-14: host-native clobbered --muted-foreground (${activeAudit.mutedFg})`);
+        assert.equal(activeAudit.siblingMsgCount, 0, `S3-14: syncSidecarIframes must skip broadcasting on host-native (got ${activeAudit.siblingMsgCount})`);
+        assert.equal(activeAudit.explicitWallOpacity, '0', 'S3-14: explicit native theme wallpaper was not suppressed while Prism active');
+        assert.equal(activeAudit.genericWallOpacity, '0', 'S3-14: generic full-bleed native theme wallpaper was not suppressed while Prism active');
+        assert.equal(activeAudit.genericWallMarked, '1', 'S3-14: Layer 2 did not mark generic full-bleed native wallpaper');
+        assert.equal(activeAudit.chatImgOpacity, '1', 'S3-14: real chat attachment image was erroneously suppressed!');
+        assert.ok(parseAlphaFromCssColor(activeAudit.greetingBg) < 0.5, `S3-14: Home frosted greeting pill turned opaque (${activeAudit.greetingBg})`);
+        assert.ok(parseAlphaFromCssColor(activeAudit.scrollTopBg) < 0.5, `S3-14: scroll-to-top .surface-glass button turned opaque (${activeAudit.scrollTopBg})`);
+        assert.ok(parseAlphaFromCssColor(activeAudit.floatCompBg) < 0.5, `S3-14: Floating Composer .surface-glass pill turned opaque (${activeAudit.floatCompBg})`);
+        assert.equal(activeAudit.lazyPillInFloating, false, 'S3-14: micro-loader mounted #agy-prism-pill inside Floating Composer!');
+        assert.equal(activeAudit.lazyPillInMainFooter, true, 'S3-14: micro-loader did not mount #agy-prism-pill in main composer footer');
+        assert.ok(parseAlphaFromCssColor(activeAudit.snowBg) > 0.3, `S3-14: v2.38 seasonal snow banner was flattened (${activeAudit.snowBg})`);
+        assert.ok(parseAlphaFromCssColor(activeAudit.csvBg) >= 0.5, `S3-14: v2.43 CSV viewer missing readable backing (${activeAudit.csvBg})`);
+        assert.ok(parseAlphaFromCssColor(activeAudit.svgBg) >= 0.7, `S3-14: v2.43 SVG preview missing readable backing (${activeAudit.svgBg})`);
+        assert.equal(activeAudit.stripBg, 'rgba(0, 0, 0, 0)', `S3-14 Bug 1: [data-side-panel-strip] stayed opaque under sibling style (${activeAudit.stripBg})`);
+        assert.equal(activeAudit.titlebarBg, 'rgba(0, 0, 0, 0)', `S3-14 Bug 1: @container/titlebar stayed opaque under sibling style (${activeAudit.titlebarBg})`);
+        assert.equal(activeAudit.prismAfterSiblingWs, true, 'S3-14 Bug 1: #agy-prism-css was not kept at tail of <head> after sibling styles');
+        assert.equal(activeAudit.qpActStop, '2px', `S3-14 Bug 2: quick-pin row --prism-act-stop expected 2px, got ${activeAudit.qpActStop}`);
+        assert.equal(activeAudit.qpActFade, '16px', `S3-14 Bug 2: quick-pin row --prism-act-fade expected 16px, got ${activeAudit.qpActFade}`);
+        assert.equal(activeAudit.qpActBeforeContent, 'none', `S3-14 Bug 2: .agy-row-actions::before backing box not suppressed (${activeAudit.qpActBeforeContent})`);
+        assert.equal(activeAudit.qpActBeforeBgImg, 'none', `S3-14 Bug 2: .agy-row-actions::before background gradient leaked (${activeAudit.qpActBeforeBgImg})`);
+        assert.ok(parseAlphaFromCssColor(activeAudit.floatPillBg) > 0.2 && parseAlphaFromCssColor(activeAudit.floatPillBg) < 0.96, `S3-14 Bug 3: Floating Composer pill not translucent Prism composer surface (${activeAudit.floatPillBg})`);
+        assert.equal(activeAudit.floatPillCardBg, 'rgba(0, 0, 0, 0)', `S3-14 Bug 3: Floating Composer inner card not flattened (${activeAudit.floatPillCardBg})`);
+
+        // Test data-agy-theme="light" MutationObserver detection on BOTH wallpaper-inject.js & panel-inject.js + Light-mode host-native --muted-foreground preservation!
+        await v26HubPage.pressKey({ key: 'w', code: 'KeyW', windowsVirtualKeyCode: 87, modifiers: 3 });
+        const dlPanel = Date.now() + 3000;
+        while (Date.now() < dlPanel) {
+          if (await v26HubPage.evaluate(`Boolean(window.__agyPrismPanel && window.__agyPrismPanel.status().open)`)) break;
+          await sleep(40);
+        }
+        const lightAndPanelAudit = await v26HubPage.evaluate(`(async () => {
+          const pillAfterPanel = document.getElementById('agy-prism-pill');
+          const inFloatAfterPanel = Boolean(pillAfterPanel && pillAfterPanel.closest('#v26-floating-composer'));
+          // Switch host to data-agy-theme="light" (without .light class) to verify MutationObserver + polarity detection!
+          document.body.classList.remove('dark', 'theme-dark');
+          document.documentElement.classList.remove('dark', 'theme-dark');
+          document.body.setAttribute('data-agy-theme', 'custom-light');
+          await new Promise((r) => setTimeout(r, 120));
+          const bodyCs = getComputedStyle(document.body);
+          return {
+            inFloatAfterPanel,
+            skinHostTheme: window.__agyPrism.status().hostTheme,
+            skinEffTheme: window.__agyPrism.status().theme,
+            panelTheme: window.__agyPrismPanel.status().theme,
+            lightMutedFg: bodyCs.getPropertyValue('--muted-foreground').trim(),
+            lightDiffGutter: bodyCs.getPropertyValue('--editor-diff-inserted-gutter-background').trim(),
+          };
+        })()`);
+        assert.equal(lightAndPanelAudit.inFloatAfterPanel, false, 'S3-14: panel-inject.js mounted #agy-prism-pill inside Floating Composer!');
+        assert.equal(lightAndPanelAudit.skinHostTheme, 'light', `S3-14: wallpaper-inject did not detect data-agy-theme="custom-light" (${lightAndPanelAudit.skinHostTheme})`);
+        assert.equal(lightAndPanelAudit.panelTheme, 'light', `S3-14: panel-inject did not detect data-agy-theme="custom-light" (${lightAndPanelAudit.panelTheme})`);
+        assert.equal(lightAndPanelAudit.lightMutedFg, '#bca8cc', `S3-14: Light host-native clobbered --muted-foreground (${lightAndPanelAudit.lightMutedFg})`);
+        assert.ok(lightAndPanelAudit.lightDiffGutter.includes('22, 163, 74'), `S3-14: Light diff gutter not calibrated (${lightAndPanelAudit.lightDiffGutter})`);
+
+        // Verify switching to a non-host-native scheme DOES broadcast to sibling sidecars, and disabling Prism restores native theme wallpapers!
+        const restoreAudit = await v26HubPage.evaluate(`(async () => {
+          window.__agyPrism.updateConfig({ colorScheme: 'catppuccin' });
+          await new Promise((r) => setTimeout(r, 40));
+          const msgsAfterCat = window.__siblingThemeMsgs.length;
+          window.__agyPrism.applyPayload({ skinEnabled: false, stateRev: 999999 });
+          await new Promise((r) => setTimeout(r, 40));
+          const exWall = document.getElementById('v26-native-wall-explicit');
+          const genWall = document.getElementById('v26-native-wall-generic');
+          return {
+            msgsAfterCat,
+            explicitOpacityRestored: getComputedStyle(exWall).opacity,
+            genericOpacityRestored: getComputedStyle(genWall).opacity,
+            genericAttrCleared: genWall.getAttribute('data-agy-prism-native-wall'),
+          };
+        })()`);
+        assert.ok(restoreAudit.msgsAfterCat >= 1, 'S3-14: switching to catppuccin did not sync sibling sidecar iframe');
+        assert.equal(restoreAudit.explicitOpacityRestored, '1', 'S3-14: explicit native theme wallpaper was not restored on disable');
+        assert.equal(restoreAudit.genericOpacityRestored, '1', 'S3-14: generic native theme wallpaper was not restored on disable');
+        assert.equal(restoreAudit.genericAttrCleared, null, 'S3-14: data-agy-prism-native-wall attribute leaked after disable');
+
+        // Studio UI: wide/maximized (>=840px) Floating Composer bottom clearance + host-native oklch() theme-change inheritance!
+        await sleep(250);
+        const studioV26Audit = await v26StudioPage.evaluate(`(async () => {
+          window.postMessage({
+            type: 'theme-change',
+            payload: {
+              cssVariables: {
+                '--background': 'oklch(0.95 0.01 120)',
+                '--sidebar': '#eef2f6',
+                '--card': 'rgb(255, 255, 255)',
+                '--primary': '#e11d48',
+                '--foreground': '#111827',
+              },
+            },
+          }, '*');
+          await new Promise((r) => setTimeout(r, 80));
+          const rootCs = getComputedStyle(document.documentElement);
+          const tabBody = document.querySelector('.prism-tab-body');
+          const railExtras = document.querySelector('.prism-rail-extras');
+          const toastStack = document.querySelector('.prism-toast-stack');
+          return {
+            vw: window.innerWidth,
+            prismTheme: document.documentElement.dataset.prismTheme,
+            prismScheme: document.documentElement.dataset.prismScheme,
+            hostBaseRgb: document.documentElement.style.getPropertyValue('--prism-host-base-rgb').trim(),
+            prismAccent: document.documentElement.style.getPropertyValue('--prism-accent').trim(),
+            tabPadBottom: tabBody ? parseFloat(getComputedStyle(tabBody).paddingBottom) : 0,
+            railPadBottom: railExtras ? parseFloat(getComputedStyle(railExtras).paddingBottom) : 0,
+            toastBottom: toastStack ? parseFloat(getComputedStyle(toastStack).bottom) : 0,
+            computedBaseRgb: rootCs.getPropertyValue('--prism-base-rgb').trim(),
+          };
+        })()`);
+        assert.equal(studioV26Audit.prismScheme, 'host-native', `S3-14 Studio scheme expected host-native, got ${studioV26Audit.prismScheme}`);
+        assert.equal(studioV26Audit.prismTheme, 'light', `S3-14 Studio did not infer light polarity from oklch(0.95 0.01 120) (${studioV26Audit.prismTheme})`);
+        assert.ok(studioV26Audit.hostBaseRgb.length > 0, 'S3-14 Studio host-native did not inherit --prism-host-base-rgb from theme-change');
+        assert.equal(studioV26Audit.prismAccent.toLowerCase(), '#e11d48', `S3-14 Studio host-native did not inherit --primary accent (${studioV26Audit.prismAccent})`);
+        assert.ok(studioV26Audit.tabPadBottom >= 84, `S3-14 Studio >=840px .prism-tab-body bottom clearance too small (${studioV26Audit.tabPadBottom}px)`);
+        assert.ok(studioV26Audit.railPadBottom >= 80, `S3-14 Studio >=840px .prism-rail-extras bottom clearance too small (${studioV26Audit.railPadBottom}px)`);
+        assert.ok(studioV26Audit.toastBottom >= 80, `S3-14 Studio >=840px .prism-toast-stack bottom clearance too small (${studioV26Audit.toastBottom}px)`);
+
+        assert.deepEqual(v26HubPage.consoleErrors, [], `S3-14 Hub console.error: ${v26HubPage.consoleErrors.join(' | ')}`);
+        assert.deepEqual(v26HubPage.pageExceptions, [], `S3-14 Hub exception: ${v26HubPage.pageExceptions.join(' | ')}`);
+        assert.deepEqual(v26StudioPage.consoleErrors, [], `S3-14 Studio console.error: ${v26StudioPage.consoleErrors.join(' | ')}`);
+        assert.deepEqual(v26StudioPage.pageExceptions, [], `S3-14 Studio exception: ${v26StudioPage.pageExceptions.join(' | ')}`);
+
+        return 'native wallpaper suppress/restore + host-native 7-var non-clobber + sidecar skip + .surface-glass greeting/scrollTop/floating spared + data-agy-theme light polarity + Floating Composer pill exclusion + Studio >=840px clearance & oklch theme-change inheritance + snow/CSV/SVG E2E verified';
+      } finally {
+        await browser.closePage(v26StudioPage).catch(() => {});
+        await browser.closePage(v26HubPage).catch(() => {});
       }
     });
   } finally {

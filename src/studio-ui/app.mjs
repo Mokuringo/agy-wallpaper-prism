@@ -66,6 +66,7 @@ import {
 import {
   weColorToHex,
   hexToWeColor,
+  inferPolarityFromCssVars,
   shouldPlayStudioPreviewVideo,
   evaluateRegionFgContrast,
   syncOpticalCssVars,
@@ -3862,33 +3863,38 @@ function bootPrismStudioApp() {
     }
 
     // 7. Host Theme PostMessage, Preload CustomEvents & OS Media Query Sync
-    const inferPolarityFromCssVars = (vars) => {
-      const bg = String(vars?.['--background'] || vars?.['--body-background'] || '').trim();
-      const hexM = /^#([0-9a-f]{6})$/i.exec(bg);
-      if (hexM) {
-        const h = hexM[1];
-        const lum =
-          (0.2126 * parseInt(h.slice(0, 2), 16) +
-            0.7152 * parseInt(h.slice(2, 4), 16) +
-            0.0722 * parseInt(h.slice(4, 6), 16)) /
-          255;
-        return lum > 0.55 ? 'light' : 'dark';
+    const captureHostThemeVars = (rawVars) => {
+      if (!rawVars || typeof rawVars !== 'object') return false;
+      const next = {};
+      let count = 0;
+      for (const [k, v] of Object.entries(rawVars)) {
+        if (typeof k === 'string' && k.startsWith('--') && typeof v === 'string' && v.trim()) {
+          next[k] = v.trim();
+          count += 1;
+        }
       }
-      return null;
+      if (count === 0) return false;
+      store.hostThemeVars = next;
+      return true;
     };
 
     window.addEventListener('message', (e) => {
       const msg = e.data;
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'theme-change') {
+        if (msg.prismSync === true) return;
+        const cssVars = msg.payload?.cssVariables || msg.cssVariables || null;
+        const varsUpdated = captureHostThemeVars(cssVars);
+        const rawPolarity = String(msg.theme || msg.polarity || msg.payload?.themeType || '').trim().toLowerCase();
         const inferred =
-          msg.theme === 'light' || msg.polarity === 'light' || msg.isDark === false
+          rawPolarity === 'light' || msg.isDark === false
             ? 'light'
-            : msg.theme === 'dark' || msg.polarity === 'dark' || msg.isDark === true
+            : rawPolarity === 'dark' || msg.isDark === true
               ? 'dark'
-              : inferPolarityFromCssVars(msg.payload?.cssVariables);
-        if (inferred && inferred !== store.hostPolarity) {
-          store.hostPolarity = inferred;
+              : inferPolarityFromCssVars(cssVars);
+        const polarityChanged = Boolean(inferred && inferred !== store.hostPolarity);
+        if (polarityChanged) store.hostPolarity = inferred;
+        if (polarityChanged || varsUpdated) {
           syncOpticalCssVars();
         }
       } else if (msg.type === 'prism-theme-sync' && msg.payload) {
@@ -3900,9 +3906,11 @@ function bootPrismStudioApp() {
     });
 
     window.addEventListener('prism-host-theme', (e) => {
+      const varsUpdated = captureHostThemeVars(e.detail);
       const inferred = inferPolarityFromCssVars(e.detail);
-      if (inferred && inferred !== store.hostPolarity) {
-        store.hostPolarity = inferred;
+      const polarityChanged = Boolean(inferred && inferred !== store.hostPolarity);
+      if (polarityChanged) store.hostPolarity = inferred;
+      if (polarityChanged || varsUpdated) {
         syncOpticalCssVars();
       }
     });

@@ -1,4 +1,4 @@
-// Ephemeral CDP Live Host Region Picker for Antigravity (agy-wallpaper-prism v2.5.2).
+// Ephemeral CDP Live Host Region Picker for Antigravity (agy-wallpaper-prism v2.6.0).
 //
 // Self-contained ES2020 browser IIFE loaded on demand via `/host/<capToken>/inspector.js`.
 // Strictly read-only geometric hit-testing across all 12 Prism regions in BOTH `live`
@@ -9,7 +9,7 @@
 (function agyPrismInspectorMain() {
   'use strict';
 
-  var VERSION = '2.5.2';
+  var VERSION = '2.6.0';
   var W = typeof window !== 'undefined' ? window : null;
   if (!W || !W.document) return { installed: false, reason: 'no-window' };
   try {
@@ -72,7 +72,7 @@
     '.agy-tip-card',
     '.agy-selection-pill',
     '[data-base-ui-portal] :is([role="listbox"], [role="menu"], [role="dialog"], .agy-popover, .agy-overlay)',
-    '.surface-glass:not(.surface-composer):not(.surface-composer-card):not(.agy-user-bubble):not(.agy-user-bubble-frame):not(.agy-takeover-card):not(.agy-scroll-bottom)',
+    '.surface-glass:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-browser-occluder="true"], [data-radix-popper-content-wrapper] *, [data-base-ui-portal] *, .agy-popover, .agy-menu, .agy-overlay, .agy-dialog, .agy-toast, .agy-fastpick, .compact-tooltip, .toast-root, .agy-tip-card, .agy-selection-pill):not(.surface-composer):not(.surface-composer-card):not(.agy-composer):not(.agy-user-bubble):not(.agy-user-bubble-frame):not(.agy-takeover-card):not(.agy-takeover-frame):not(.agy-scroll-bottom):not(.agy-scroll-top):not([data-testid*="scroll-top"]):not([data-testid*="scroll-to-top"]):not([data-testid*="greeting"]):not([data-floating-composer]):not([data-floating-composer] *):not([data-testid*="floating-composer"]):not([data-testid*="floating-composer"] *):not(.agy-floating-composer):not(.floating-composer):not([data-side-panel-composer]):not([data-side-panel-composer] *)',
     '[role="dialog"]:not(#gemini-neko-observer-modal):not([data-testid="media-modal"]):not(.prism-sheet)',
     '[role="alertdialog"]',
     '[role="menu"]',

@@ -6,6 +6,21 @@
 
 ## 简体中文更新日志
 
+### `v2.6.0` (2026-12-28) — Antigravity `v2.36`–`v2.43` 兼容性升级与官方 `/theme` 无缝共存
+
+- **清理非标准 Sidecar 权限声明（`sidecars/prism_studio/sidecar.json`）**：移除残留的非标准 `"agent_permissions": { "allows_user_interactions": false }`，避免 Antigravity `v2.42+` 误触发 **Needs Review** 暂停启用。
+- **官方 `/theme` (`v2.43.0+`) 共存与 `host-native` 真透传（`src/host/wallpaper-inject.js`, `src/host/index.mjs`, `src/host/inspector-inject.js`, `src/host/panel-inject.js`）**：
+  - Prism `#agy-prism-stage` 动态壁纸就绪时，以纯 CSS + 几何守卫非破坏抑制 `#root` 内原生主题壁纸 `<img>` 防止双图叠加，关闭皮肤或清空壁纸时自动还原。
+  - 修复 `colorScheme: 'host-native'` 不再用 `!important` 覆盖原生/自定义主题的 `--primary`、`--link`、`--sidebar`、`--card`、`--border`、`--popover`、`--muted-foreground`，且 `syncSidecarIframes()` 在 `host-native` 下跳过向同级 Sidecar 广播硬编码色板。
+  - 收紧 `SOLID_POPOVERS` `.surface-glass` 通配规则，保护 Home 磨砂问候胶囊、悬浮回顶按钮与折叠态 Floating Composer；在 `wallpaper-inject.js` 与 `panel-inject.js` 补齐 `data-agy-theme` / `theme-light` / `data-theme` 极性检测与监听。
+  - 修复 `v2.43.1` 实测视觉问题：消除侧栏/浏览器面板展开时由同级工作区样式（如 `ag-ws-host-workspace-styles`）及分屏标题条覆盖导致的顶栏纯黑横条（保持 `#agy-prism-css` 位于 `<head>` 末尾并透明化 `@container/titlebar`、`[data-side-panel-strip]`、`[data-main-content-header]`、`[data-tiling-pane]` 顶栏与 `[data-testid="window-controls-reserve"]`）；消除 `body[data-agy-theme]` `.agy-row-actions::before` 矩形遮底并适配快速置顶扩展容器的侧栏悬浮渐隐遮罩（避免标题被过早虚化裁半）；统一 Floating Composer `.surface-composer` 透明毛玻璃层。
+- **最大化侧栏 Floating Composer 适配（`src/studio-ui/styles.css`, `src/studio-ui/styles/editor.css`, `src/host/panel-inject.js`, `sidecars/prism_studio/cdp-bridge.mjs`）**：
+  - 为 `>=840px` 宽屏/最大化侧栏补充底部安全留白（`>=84px`），避让底部居中的 Floating Composer 胶囊；在 `panel-inject.js`（`NON_MAIN_COMPOSER_SEL`、`positionTriggersAndSheet`）与 `<= 6,144 B` 微引导中排除 Floating Composer / 非主输入槽位挂载并自动避让角标。
+- **Studio 色彩解析、新 DOM 加固、Enhanced File Viewer 与前瞻更新白名单（`src/studio-ui/{app,optics,state}.mjs`, `src/engine/tar-safe.mjs`, `scripts/pack-release.mjs`, `sidecars/prism_studio/cdp-bridge.mjs`, `skills/wallpaper-prism/SKILL.md`, `README.md`）**：
+  - 升级 Studio `parseCssColorToRgb` / `inferPolarityFromCssVars` 支持 `#rgb`、`#rrggbb`、`rgb()`、`rgba()`、`oklch()`，并使 `host-native` 真正继承宿主 `theme-change` 色板变量。
+  - 加固 `v2.38` Composer 雪霜装饰排除、`v2.39`/`v2.40` 重设计侧栏与 Plugins / Automations 页面、浅色模式 Diff Gutter 与 `v2.43` Enhanced File Viewer（CSV/TSV/SVG/HTML）预览可读性；`selectHubTargets` 防御性排除 `antigravity-file://` 与 `ui://`。
+  - 前瞻放宽 `tar-safe.mjs` 与 `pack-release.mjs` 的 `ALLOWED_PLUGIN_JSON_KEYS` 至官方 15 键（含 `$schema`、`skills`、`license`、`keywords`、`extensions`），同时 `v2.6.0` 自身 `plugin.json` 严守传统 10 键以保障 `v2.5.2` 一键无缝自更新；同步文档 **Plugins (Customizations)** 术语与 `/theme` 共存说明。
+
 ### `v2.5.2` (2026-12-23) — 修复 NTFS Junction / 符号链接下 ESM 主入口误判（PR `#27`）
 
 - **社区贡献致谢**：诚挚感谢 [`@Mokuringo`](https://github.com/Mokuringo) 精准定位并贡献高质量 **PR `#27`**。
@@ -156,6 +171,21 @@
 ---
 
 ## English Changelog
+
+### `v2.6.0` (2026-12-28) — Antigravity `v2.36`–`v2.43` Compatibility & Official `/theme` Coexistence
+
+- **Remove Non-Standard Sidecar Permissions (`sidecars/prism_studio/sidecar.json`)**: Removes the legacy non-standard `"agent_permissions": { "allows_user_interactions": false }` block so Antigravity `v2.42+` never pauses the plugin in **Needs Review**.
+- **Official `/theme` (`v2.43.0+`) Coexistence & True `host-native` Passthrough (`src/host/wallpaper-inject.js`, `src/host/index.mjs`, `src/host/inspector-inject.js`, `src/host/panel-inject.js`)**:
+  - Non-destructively suppresses native theme wallpaper `<img>` elements inside `#root` while Prism's `#agy-prism-stage` dynamic wallpaper is active and decoded, restoring them cleanly whenever Prism is disabled or wallpaper is cleared.
+  - Fixes `colorScheme: 'host-native'` in Live and Static engines to stop overwriting native/custom theme CSS variables (`--primary`, `--link`, `--sidebar`, `--card`, `--border`, `--popover`, `--muted-foreground`), and skips broadcasting hardcoded palette overrides in `syncSidecarIframes()` when `host-native` is active.
+  - Tightens `SOLID_POPOVERS` `.surface-glass` wildcard selectors so Home frosted greeting pills, floating scroll-to-top buttons, and collapsed Floating Composer pills stay frosted rather than turning opaque; adds `data-agy-theme` / `theme-light` / `data-theme` polarity detection and `MutationObserver` support across `wallpaper-inject.js` and `panel-inject.js`.
+  - Fixes live `v2.43.1` visual glitches: prevents opaque black top header strips when the side/browser pane opens (keeping `#agy-prism-css` at the tail of `<head>` and hollowing `@container/titlebar`, `[data-side-panel-strip]`, `[data-main-content-header]`, tiling pane header strips, and `[data-testid="window-controls-reserve"]` against late-injected sibling styles); suppresses host `body[data-agy-theme] .agy-row-actions::before` rectangular backing boxes and prevents double title fade-masking on flex-expanding quick-pin sidebar rows; flattens Floating Composer `.surface-composer` into a single frosted glass layer.
+- **Maximized Side Panel Floating Composer (`v2.36.0+`) Adaptation (`src/studio-ui/styles.css`, `src/studio-ui/styles/editor.css`, `src/host/panel-inject.js`, `sidecars/prism_studio/cdp-bridge.mjs`)**:
+  - Adds safe bottom clearance (`>=84px` at `>=840px`) across Studio scroll containers, drawer footers, Visual Editor hints/inspector, and toast stacks; excludes Floating Composer & non-main composer slots in `panel-inject.js` (`NON_MAIN_COMPOSER_SEL`, `positionTriggersAndSheet`) and the `<= 6,144 B` micro-loader.
+- **Studio Color Parsing, New Host DOM, Enhanced File Viewer & Forward-Compat Allowlist (`src/studio-ui/{app,optics,state}.mjs`, `src/engine/tar-safe.mjs`, `scripts/pack-release.mjs`, `sidecars/prism_studio/cdp-bridge.mjs`, `skills/wallpaper-prism/SKILL.md`, `README.md`)**:
+  - Upgrades Studio `parseCssColorToRgb` / `inferPolarityFromCssVars` to support `#rgb`, `#rrggbb`, `rgb()`, `rgba()`, and `oklch()`, and wires `host-native` to inherit host `theme-change` CSS variables cleanly.
+  - Hardens `v2.38` seasonal snow/frost Composer exclusions, `v2.39`/`v2.40` redesigned sidebar & Plugins/Automations pages, light-mode diff gutters, `v2.43` Enhanced File Viewer (CSV/TSV/SVG/HTML) readability, and `selectHubTargets` defensive exclusions for `antigravity-file://` and `ui://`.
+  - Widens `ALLOWED_PLUGIN_JSON_KEYS` in `tar-safe.mjs` and `pack-release.mjs` to Antigravity's official 15-field schema (`$schema`, `skills`, `license`, `keywords`, `extensions`) while keeping `v2.6.0`'s own `plugin.json` within the legacy 10 keys for seamless `v2.5.2` 1-click self-update; updates docs to **Plugins (Customizations)** terminology and documents `/theme` coexistence.
 
 ### `v2.5.2` (2026-12-23) — Resolve NTFS Junctions & Symlinks in ESM Main-Entry Checks (PR `#27`)
 

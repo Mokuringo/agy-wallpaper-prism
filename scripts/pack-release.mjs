@@ -9,7 +9,7 @@
 // Self-validates the generated `.tar.gz` against `src/engine/tar-safe.mjs` security & runtime invariants:
 //   - entries <= 1000, uncompressed <= 50 MiB, per-file <= 25 MiB
 //   - zero symlinks/hardlinks, zero Zip-Slip / absolute / Windows-reserved / case-colliding paths
-//   - valid 10-key `plugin.json` (`name === 'agy-wallpaper-prism'`), synced `package.json` & `PLUGIN_VERSION`
+//   - valid `plugin.json` (official 15-key whitelist, `name === 'agy-wallpaper-prism'`), synced `package.json` & `PLUGIN_VERSION`
 //   - all required runtime files including pure-LF prebuilt `sidecars/prism_studio/index.html`
 
 import { createHash } from 'node:crypto';
@@ -28,16 +28,21 @@ export const MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024; // 50 MiB
 export const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MiB
 
 export const ALLOWED_PLUGIN_JSON_KEYS = new Set([
+  '$schema',
   'name',
   'displayName',
   'description',
   'version',
   'logo',
   'suggestedPrompts',
+  'skills',
   'author',
   'homepage',
   'repository',
+  'license',
+  'keywords',
   'disabled',
+  'extensions',
 ]);
 
 // Exact 9 runtime roots matching `scripts/install-local.mjs`

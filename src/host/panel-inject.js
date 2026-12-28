@@ -1,4 +1,4 @@
-// In-Host Quick Prism Popover & Statusbar/Corner Trigger for Antigravity (agy-wallpaper-prism v2.5.2).
+// In-Host Quick Prism Popover & Statusbar/Corner Trigger for Antigravity (agy-wallpaper-prism v2.6.0).
 //
 // Self-contained ES2020 browser IIFE injected over CDP alongside `wallpaper-inject.js`.
 // Strictly isolated inside `#agy-prism-popover` (`all: initial; position: fixed; z-index: 45`)
@@ -9,7 +9,7 @@
 (function agyPrismPanelMain() {
   'use strict';
 
-  var VERSION = '2.5.2';
+  var VERSION = '2.6.0';
   var W = typeof window !== 'undefined' ? window : null;
   if (!W || !W.document) return { installed: false, reason: 'no-window' };
   try {
@@ -2131,9 +2131,33 @@
     var body = doc.body;
     var pt = root && root.getAttribute('data-prism-theme');
     if (pt === 'light' || pt === 'dark') return pt;
-    if ((body && body.classList && body.classList.contains('light')) || (root && root.classList && root.classList.contains('light'))) {
-      return 'light';
+    var hasCls = function (el, list) {
+      if (!el || !el.classList) return false;
+      for (var i = 0; i < list.length; i += 1) {
+        if (el.classList.contains(list[i])) return true;
+      }
+      return false;
+    };
+    var LIGHT = ['light', 'theme-light', 'light-theme', 'vscode-light', 'vscode-high-contrast-light'];
+    var DARK = ['dark', 'theme-dark', 'dark-theme', 'vscode-dark', 'vscode-high-contrast'];
+    if (hasCls(body, LIGHT) || hasCls(root, LIGHT)) return 'light';
+    if (hasCls(body, DARK) || hasCls(root, DARK)) return 'dark';
+    var attrs = [
+      body && body.getAttribute('data-agy-theme'),
+      root && root.getAttribute('data-agy-theme'),
+      root && root.getAttribute('data-ag-cs-theme'),
+      root && root.getAttribute('data-theme'),
+      body && body.getAttribute('data-theme'),
+    ];
+    for (var ai = 0; ai < attrs.length; ai += 1) {
+      var dt = String(attrs[ai] || '').trim().toLowerCase();
+      if (!dt) continue;
+      if (dt.indexOf('light') >= 0) return 'light';
+      if (dt.indexOf('dark') >= 0) return 'dark';
     }
+    try {
+      if (W.matchMedia && W.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+    } catch (_) {}
     return 'dark';
   }
 
@@ -2146,7 +2170,7 @@
       acc = getComputedStyle(doc.documentElement).getPropertyValue('--prism-accent').trim();
       if (!acc && doc.body) acc = getComputedStyle(doc.body).getPropertyValue('--primary').trim();
     } catch (_) {}
-    if (acc && /^#|rgb/i.test(acc)) els.root.style.setProperty('--pp-accent', acc);
+    if (acc && /^#|rgb|oklch/i.test(acc)) els.root.style.setProperty('--pp-accent', acc);
   }
 
   function applyOptimisticSkinEnabled(enabled) {
@@ -2237,7 +2261,7 @@
   }
 
   var NON_MAIN_COMPOSER_SEL =
-    '[data-side-panel-composer], [data-testid="side-question-tab-content"], [data-testid="subagent-tab-composer"], [data-testid="voice-dock-composer"]';
+    '[data-side-panel-composer], [data-floating-composer], [data-testid="floating-composer"], [data-testid*="floating-composer"], .agy-floating-composer, .floating-composer, [data-testid="side-question-tab-content"], [data-testid="subagent-tab-composer"], [data-testid="voice-dock-composer"]';
   var LEGACY_PILL_SLOT_SELECTORS = [
     '[data-testid="agent-input-box"] footer',
     '.composer-bar',
@@ -2632,7 +2656,7 @@
           left = Math.max(left, Math.round(r.right + 10));
         }
       }
-      var comps = doc.querySelectorAll('[data-testid="agent-input-box"], .surface-composer-card, .agy-composer');
+      var comps = doc.querySelectorAll('[data-testid="agent-input-box"], .surface-composer-card, .agy-composer, [data-floating-composer], [data-testid*="floating-composer"], .agy-floating-composer, .floating-composer, [data-side-panel-composer]');
       for (var j = 0; j < comps.length; j += 1) {
         var c = comps[j].getBoundingClientRect();
         if (c.width > 10 && left + 28 > c.left - 6 && left < c.right + 6 && vh - bottom < c.bottom + 6 && vh - bottom - 28 > c.top - 6) {
@@ -4242,8 +4266,8 @@
         if (ui.open && store.theme !== prevTheme) renderAll();
       });
       try {
-        themeObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-prism-theme'] });
-        themeObserver.observe(doc.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+        themeObserver.observe(doc.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-agy-theme', 'data-prism-theme'] });
+        themeObserver.observe(doc.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-agy-theme', 'style'] });
       } catch (_) {}
     }
 

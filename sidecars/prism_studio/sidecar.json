@@ -5,9 +5,6 @@
   "display_name": "Wallpaper Prism",
   "description": "Zero-token Obsidian Prism glass skin controller and Wallpaper Engine studio supporting Steam Workshop 431960, local images/videos/web/scene wallpapers, playlists, and dynamic wallpaper accent extraction.",
   "has_web_ui": true,
-  "agent_permissions": {
-    "allows_user_interactions": false
-  },
   "ui_config": {
     "display_name": "Wallpaper Prism",
     "views": [

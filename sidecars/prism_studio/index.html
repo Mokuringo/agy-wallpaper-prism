@@ -280,18 +280,26 @@ html[data-prism-theme="light"][data-prism-scheme="gruvbox"] {
 }
 
 html[data-prism-theme="dark"][data-prism-scheme="host-native"] {
-  --prism-shade-rgb: 17, 17, 20;
-  --prism-base-rgb: 10, 10, 12;
-  --prism-tint-1-rgb: 19, 19, 23;
-  --prism-tint-2-rgb: 28, 28, 34;
-  --prism-popover-rgb: 21, 21, 26;
+  --prism-shade-rgb: var(--prism-host-shade-rgb, 17, 17, 20);
+  --prism-base-rgb: var(--prism-host-base-rgb, 10, 10, 12);
+  --prism-tint-1-rgb: var(--prism-host-tint-1-rgb, 19, 19, 23);
+  --prism-tint-2-rgb: var(--prism-host-tint-2-rgb, 28, 28, 34);
+  --prism-popover-rgb: var(--prism-host-popover-rgb, 21, 21, 26);
+  --prism-fg: var(--prism-host-fg, #F2F2F5);
+  --prism-fg-2: var(--prism-host-fg-2, #C4C4CE);
+  --prism-fg-muted: var(--prism-host-fg-muted, #8A8A98);
+  --prism-fg-faint: var(--prism-host-fg-faint, #626270);
 }
 html[data-prism-theme="light"][data-prism-scheme="host-native"] {
-  --prism-shade-rgb: 238, 238, 241;
-  --prism-base-rgb: 247, 247, 248;
-  --prism-tint-1-rgb: 255, 255, 255;
-  --prism-tint-2-rgb: 234, 234, 239;
-  --prism-popover-rgb: 255, 255, 255;
+  --prism-shade-rgb: var(--prism-host-shade-rgb, 238, 238, 241);
+  --prism-base-rgb: var(--prism-host-base-rgb, 247, 247, 248);
+  --prism-tint-1-rgb: var(--prism-host-tint-1-rgb, 255, 255, 255);
+  --prism-tint-2-rgb: var(--prism-host-tint-2-rgb, 234, 234, 239);
+  --prism-popover-rgb: var(--prism-host-popover-rgb, 255, 255, 255);
+  --prism-fg: var(--prism-host-fg, #0F172A);
+  --prism-fg-2: var(--prism-host-fg-2, #334155);
+  --prism-fg-muted: var(--prism-host-fg-muted, #5B6B82);
+  --prism-fg-faint: var(--prism-host-fg-faint, #7C8CA5);
 }
 
 /* Concentric Corner Tiers */
@@ -671,7 +679,7 @@ button, input, select, textarea {
     height: 100%;
     min-height: 0;
     overflow-y: auto;
-    padding: 12px 14px;
+    padding: 12px 14px 12px;
     border-bottom: none;
     border-right: 1px solid var(--prism-border-hairline);
     display: flex;
@@ -681,6 +689,7 @@ button, input, select, textarea {
   .prism-rail-extras {
     flex: 1 1 auto;
     min-height: 0;
+    padding-bottom: 84px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -875,7 +884,7 @@ button, input, select, textarea {
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 14px 16px 26px;
+    padding: 14px 16px 96px;
     gap: 14px;
   }
 }
@@ -1843,6 +1852,14 @@ button, input, select, textarea {
   gap: 6px;
   max-width: min(340px, calc(100% - 28px));
   pointer-events: none;
+}
+@media (min-width: 840px) {
+  .prism-drawer-foot {
+    padding-bottom: 84px;
+  }
+  .prism-toast-stack {
+    bottom: 84px;
+  }
 }
 .prism-toast {
   pointer-events: auto;
@@ -5102,6 +5119,21 @@ html[data-prism-dormant="1"] .prism-spinner {
   border-left: 1px solid var(--prism-border-hairline);
 }
 
+@media (min-width: 840px) {
+  .prism-ve-canvas-hint {
+    bottom: 84px;
+  }
+  .prism-ve-popout-shell .prism-ve-canvas-hint {
+    bottom: 8px;
+  }
+  .prism-ve-inspector-pane {
+    padding-bottom: 96px;
+  }
+  .prism-ve-popout-shell .prism-ve-inspector-pane {
+    padding-bottom: 24px;
+  }
+}
+
 .prism-ve-modal-body .prism-ve-inspector-pane {
   border-left: none;
 }
@@ -5375,13 +5407,13 @@ const __prism_mod_2 = (function() {
 // Shared across src/engine, src/host, src/studio-ui, sidecars/prism_studio, and test/verify-all.
 const PLUGIN_ID = 'agy-wallpaper-prism';
 const PLUGIN_DISPLAY_NAME = 'Wallpaper Prism';
-const PLUGIN_VERSION = '2.5.2';
+const PLUGIN_VERSION = '2.6.0';
 const SIDECAR_ID = 'prism_studio';
 const SIDECAR_URI = 'sidecar://agy-wallpaper-prism/prism_studio/';
 const CUSTOMIZATION_URI = 'customization://agy-wallpaper-prism';
 const DEFAULT_DEBUG_PORT = 9339;
 const PRISM_DOM = Object.freeze({
-  skinVersion: '2.5.2',
+  skinVersion: '2.6.0',
   skinAttr: 'data-agy-prism-skin',
   glassAttr: 'data-agy-prism-glass',
   wallpaperAttr: 'data-agy-prism-wallpaper',
@@ -9290,6 +9322,7 @@ const store = {
   pid: 0,
   version: PLUGIN_VERSION,
   hostPolarity: detectInitialHostPolarity(),
+  hostThemeVars: null,
 
   // Library UI state
   searchQuery: '',
@@ -11061,6 +11094,126 @@ function rgbToHex(r, g, b) {
   const hex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
+
+/**
+ * Parse `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, or `oklch()`
+ * into an `[r, g, b, a]` tuple (RGB 0..255, alpha 0..1), or `null` if invalid.
+ */
+function parseCssColorToRgb(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+
+  // Hex: #rgb, #rgba, #rrggbb, #rrggbbaa
+  if (s.startsWith('#')) {
+    const h = s.slice(1);
+    if (/^[0-9a-f]{3}$/i.test(h)) {
+      return [
+        parseInt(h[0] + h[0], 16),
+        parseInt(h[1] + h[1], 16),
+        parseInt(h[2] + h[2], 16),
+        1,
+      ];
+    }
+    if (/^[0-9a-f]{4}$/i.test(h)) {
+      return [
+        parseInt(h[0] + h[0], 16),
+        parseInt(h[1] + h[1], 16),
+        parseInt(h[2] + h[2], 16),
+        clampNum(parseInt(h[3] + h[3], 16) / 255, 0, 1),
+      ];
+    }
+    if (/^[0-9a-f]{6}$/i.test(h)) {
+      return [
+        parseInt(h.slice(0, 2), 16),
+        parseInt(h.slice(2, 4), 16),
+        parseInt(h.slice(4, 6), 16),
+        1,
+      ];
+    }
+    if (/^[0-9a-f]{8}$/i.test(h)) {
+      return [
+        parseInt(h.slice(0, 2), 16),
+        parseInt(h.slice(2, 4), 16),
+        parseInt(h.slice(4, 6), 16),
+        clampNum(parseInt(h.slice(6, 8), 16) / 255, 0, 1),
+      ];
+    }
+    return null;
+  }
+
+  // rgb() / rgba() (comma or CSS Color 4 space/slash notation, optional % channels)
+  const rgbM = /^rgba?\(\s*([\d.]+%?)[\s,]+([\d.]+%?)[\s,]+([\d.]+%?)(?:[\s,/]+([\d.]+%?))?\s*\)$/i.exec(s);
+  if (rgbM) {
+    const parseCh = (tok) =>
+      tok.endsWith('%')
+        ? clampNum(Math.round((parseFloat(tok) / 100) * 255), 0, 255)
+        : clampNum(Math.round(Number(tok)), 0, 255);
+    const aRaw = rgbM[4];
+    const alpha = aRaw === undefined ? 1 : aRaw.endsWith('%') ? parseFloat(aRaw) / 100 : parseFloat(aRaw);
+    if (!Number.isFinite(alpha)) return null;
+    return [parseCh(rgbM[1]), parseCh(rgbM[2]), parseCh(rgbM[3]), clampNum(alpha, 0, 1)];
+  }
+
+  // oklch(L C H [/ alpha]) -> OKLab -> linear sRGB -> gamma sRGB
+  const okM = /^oklch\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([\d.+-]+(?:deg|rad|turn|grad)?|none)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(s);
+  if (okM) {
+    const L = okM[1].endsWith('%') ? parseFloat(okM[1]) / 100 : parseFloat(okM[1]);
+    const C = okM[2].endsWith('%') ? (parseFloat(okM[2]) / 100) * 0.4 : parseFloat(okM[2]);
+    const hRaw = String(okM[3] || '0').toLowerCase();
+    let hRad = 0;
+    if (hRaw !== 'none') {
+      const hVal = parseFloat(hRaw);
+      if (Number.isFinite(hVal)) {
+        if (hRaw.endsWith('rad')) hRad = hVal;
+        else if (hRaw.endsWith('turn')) hRad = hVal * Math.PI * 2;
+        else if (hRaw.endsWith('grad')) hRad = (hVal * Math.PI) / 200;
+        else hRad = (hVal * Math.PI) / 180;
+      }
+    }
+    if (!Number.isFinite(L) || !Number.isFinite(C)) return null;
+    const lc = clampNum(L, 0, 1);
+    const cc = Math.max(0, C);
+    const a = cc * Math.cos(hRad);
+    const b = cc * Math.sin(hRad);
+    const l_ = lc + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = lc - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = lc - 0.0894841775 * a - 1.2914855480 * b;
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const sv = s_ * s_ * s_;
+    const toSrgb = (lin) => {
+      const clamped = clampNum(lin, 0, 1);
+      const enc = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+      return clampNum(Math.round(enc * 255), 0, 255);
+    };
+    const aRaw = okM[4];
+    const alpha = aRaw === undefined ? 1 : aRaw.endsWith('%') ? parseFloat(aRaw) / 100 : parseFloat(aRaw);
+    return [
+      toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * sv),
+      toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * sv),
+      toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * sv),
+      clampNum(Number.isFinite(alpha) ? alpha : 1, 0, 1),
+    ];
+  }
+
+  return null;
+}
+function inferPolarityFromCssVars(vars) {
+  if (!vars || typeof vars !== 'object') return null;
+  const bgRaw = vars['--background'] || vars['--body-background'] || vars['--shell'] || vars['--content'] || '';
+  const bg = parseCssColorToRgb(bgRaw);
+  if (bg && bg[3] > 0.1) {
+    const luma = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) / 255;
+    return luma > 0.55 ? 'light' : 'dark';
+  }
+  const fgRaw = vars['--foreground'] || vars['--color-foreground'] || '';
+  const fg = parseCssColorToRgb(fgRaw);
+  if (fg && fg[3] > 0.1) {
+    const luma = (0.2126 * fg[0] + 0.7152 * fg[1] + 0.0722 * fg[2]) / 255;
+    return luma > 0.55 ? 'dark' : 'light';
+  }
+  return null;
+}
 function weColorToHex(raw) {
   if (!raw || typeof raw !== 'string') return '';
   const trimmed = raw.trim();
@@ -12011,9 +12164,77 @@ function syncOpticalCssVars() {
   root.dataset.skinEnabled = store.skinEnabled ? 'true' : 'false';
   root.lang = curLocale() === 'en' ? 'en' : 'zh-CN';
 
-  root.style.setProperty('--prism-accent', tokens.accent);
-  root.style.setProperty('--prism-accent-rgb', tokens.accentRgb);
-  root.style.setProperty('--prism-accent-fg', tokens.accentFg);
+  // Inherit host native/custom /theme CSS variables cleanly when colorScheme === 'host-native'
+  const hostVars = eff.colorScheme === 'host-native' && store.hostThemeVars && typeof store.hostThemeVars === 'object'
+    ? store.hostThemeVars
+    : null;
+  const HOST_VAR_PROPS = [
+    '--prism-host-base-rgb',
+    '--prism-host-shade-rgb',
+    '--prism-host-tint-1-rgb',
+    '--prism-host-tint-2-rgb',
+    '--prism-host-popover-rgb',
+    '--prism-host-fg',
+    '--prism-host-fg-2',
+    '--prism-host-fg-muted',
+    '--prism-host-fg-faint',
+  ];
+  let resolvedAccent = tokens.accent;
+  let resolvedAccentRgb = tokens.accentRgb;
+  let resolvedAccentFg = tokens.accentFg;
+  if (hostVars) {
+    const setTriplet = (prop, ...keys) => {
+      for (const k of keys) {
+        const parsed = parseCssColorToRgb(hostVars[k]);
+        if (parsed && parsed[3] > 0.1) {
+          root.style.setProperty(prop, `${parsed[0]}, ${parsed[1]}, ${parsed[2]}`);
+          return parsed;
+        }
+      }
+      root.style.removeProperty(prop);
+      return null;
+    };
+    const setHexColor = (prop, ...keys) => {
+      for (const k of keys) {
+        const parsed = parseCssColorToRgb(hostVars[k]);
+        if (parsed && parsed[3] > 0.1) {
+          root.style.setProperty(prop, rgbToHex(parsed[0], parsed[1], parsed[2]));
+          return parsed;
+        }
+      }
+      root.style.removeProperty(prop);
+      return null;
+    };
+    setTriplet('--prism-host-base-rgb', '--background', '--body-background', '--content');
+    setTriplet('--prism-host-shade-rgb', '--sidebar', '--color-sidebar', '--background');
+    setTriplet('--prism-host-tint-1-rgb', '--card', '--color-card', '--secondary');
+    setTriplet('--prism-host-tint-2-rgb', '--secondary', '--muted', '--card');
+    setTriplet('--prism-host-popover-rgb', '--popover', '--card', '--background');
+    setHexColor('--prism-host-fg', '--foreground');
+    setHexColor('--prism-host-fg-2', '--secondary-foreground', '--foreground');
+    setHexColor('--prism-host-fg-muted', '--muted-foreground');
+    setHexColor('--prism-host-fg-faint', '--placeholder', '--muted-foreground');
+    if (eff.accentMode === 'palette') {
+      const hostPri = parseCssColorToRgb(hostVars['--primary'] || hostVars['--color-primary'] || hostVars['--accent'] || '');
+      if (hostPri && hostPri[3] > 0.1) {
+        resolvedAccent = rgbToHex(hostPri[0], hostPri[1], hostPri[2]);
+        resolvedAccentRgb = `${hostPri[0]}, ${hostPri[1]}, ${hostPri[2]}`;
+        const hostPriFg = parseCssColorToRgb(hostVars['--primary-foreground'] || '');
+        resolvedAccentFg =
+          hostPriFg && hostPriFg[3] > 0.1
+            ? rgbToHex(hostPriFg[0], hostPriFg[1], hostPriFg[2])
+            : relLumRgb([hostPri[0], hostPri[1], hostPri[2]]) > 0.42
+              ? '#0B1020'
+              : '#FFFFFF';
+      }
+    }
+  } else {
+    for (const p of HOST_VAR_PROPS) root.style.removeProperty(p);
+  }
+
+  root.style.setProperty('--prism-accent', resolvedAccent);
+  root.style.setProperty('--prism-accent-rgb', resolvedAccentRgb);
+  root.style.setProperty('--prism-accent-fg', resolvedAccentFg);
   root.style.setProperty('--prism-wall-tint-rgb', tokens.wallTintRgb);
   root.style.setProperty('--prism-wall-tint-mix', `${Math.round((eff.wallTintMix || 0) * 1000) / 10}%`);
 
@@ -12492,7 +12713,7 @@ function maybeExtractWallpaperAccent(item) {
   img.src = srcUrl;
 }
 
-return { clampNum: clampNum, parseRgbTriplet: parseRgbTriplet, mixRgbArr: mixRgbArr, rgbToHsl: rgbToHsl, hslToRgb: hslToRgb, rgbToHex: rgbToHex, weColorToHex: weColorToHex, hexToWeColor: hexToWeColor, enforceContrastFloorRgb: enforceContrastFloorRgb, computeBorderFactor: computeBorderFactor, computeShadowFactor: computeShadowFactor, buildSimBackdrop: buildSimBackdrop, resolveSimRegionSurface: resolveSimRegionSurface, evaluateRegionFgContrast: evaluateRegionFgContrast, ensureStaticGrainTile: ensureStaticGrainTile, isZeroCopyOverlaySafe: isZeroCopyOverlaySafe, toStaticThumbUrl: toStaticThumbUrl, freezeAnimatedThumbToDataUrl: freezeAnimatedThumbToDataUrl, shouldPlayStudioPreviewVideo: shouldPlayStudioPreviewVideo, syncOpticalCssVars: syncOpticalCssVars, releaseExistingPreviewVideo: releaseExistingPreviewVideo, syncMiniPreviewMedia: syncMiniPreviewMedia, computeHistogramAccentFromImageData: computeHistogramAccentFromImageData, renderExtractedSwatchesHtml: renderExtractedSwatchesHtml, syncExtractedSwatchesInDom: syncExtractedSwatchesInDom, applyExtractedAccentResult: applyExtractedAccentResult, maybeExtractWallpaperAccent: maybeExtractWallpaperAccent, relLumRgb: relLumRgb, contrastRatioRgb: contrastRatioRgb, enforceFgContrastRgb: enforceFgContrastRgb, resolveRegionFgColor: resolveRegionFgColor, sanitizeFontFamily: sanitizeFontFamily, CJK_SAFE_FONT_PRESETS: CJK_SAFE_FONT_PRESETS };
+return { clampNum: clampNum, parseRgbTriplet: parseRgbTriplet, mixRgbArr: mixRgbArr, rgbToHsl: rgbToHsl, hslToRgb: hslToRgb, rgbToHex: rgbToHex, parseCssColorToRgb: parseCssColorToRgb, inferPolarityFromCssVars: inferPolarityFromCssVars, weColorToHex: weColorToHex, hexToWeColor: hexToWeColor, enforceContrastFloorRgb: enforceContrastFloorRgb, computeBorderFactor: computeBorderFactor, computeShadowFactor: computeShadowFactor, buildSimBackdrop: buildSimBackdrop, resolveSimRegionSurface: resolveSimRegionSurface, evaluateRegionFgContrast: evaluateRegionFgContrast, ensureStaticGrainTile: ensureStaticGrainTile, isZeroCopyOverlaySafe: isZeroCopyOverlaySafe, toStaticThumbUrl: toStaticThumbUrl, freezeAnimatedThumbToDataUrl: freezeAnimatedThumbToDataUrl, shouldPlayStudioPreviewVideo: shouldPlayStudioPreviewVideo, syncOpticalCssVars: syncOpticalCssVars, releaseExistingPreviewVideo: releaseExistingPreviewVideo, syncMiniPreviewMedia: syncMiniPreviewMedia, computeHistogramAccentFromImageData: computeHistogramAccentFromImageData, renderExtractedSwatchesHtml: renderExtractedSwatchesHtml, syncExtractedSwatchesInDom: syncExtractedSwatchesInDom, applyExtractedAccentResult: applyExtractedAccentResult, maybeExtractWallpaperAccent: maybeExtractWallpaperAccent, relLumRgb: relLumRgb, contrastRatioRgb: contrastRatioRgb, enforceFgContrastRgb: enforceFgContrastRgb, resolveRegionFgColor: resolveRegionFgColor, sanitizeFontFamily: sanitizeFontFamily, CJK_SAFE_FONT_PRESETS: CJK_SAFE_FONT_PRESETS };
 })();
 
 const __prism_mod_6 = (function() {
@@ -18027,6 +18248,7 @@ const externalStateSignature = __prism_mod_3.externalStateSignature;
 const updateStatusSignature = __prism_mod_3.updateStatusSignature;
 const weColorToHex = __prism_mod_5.weColorToHex;
 const hexToWeColor = __prism_mod_5.hexToWeColor;
+const inferPolarityFromCssVars = __prism_mod_5.inferPolarityFromCssVars;
 const shouldPlayStudioPreviewVideo = __prism_mod_5.shouldPlayStudioPreviewVideo;
 const evaluateRegionFgContrast = __prism_mod_5.evaluateRegionFgContrast;
 const syncOpticalCssVars = __prism_mod_5.syncOpticalCssVars;
@@ -21825,33 +22047,38 @@ function bootPrismStudioApp() {
     }
 
     // 7. Host Theme PostMessage, Preload CustomEvents & OS Media Query Sync
-    const inferPolarityFromCssVars = (vars) => {
-      const bg = String(vars?.['--background'] || vars?.['--body-background'] || '').trim();
-      const hexM = /^#([0-9a-f]{6})$/i.exec(bg);
-      if (hexM) {
-        const h = hexM[1];
-        const lum =
-          (0.2126 * parseInt(h.slice(0, 2), 16) +
-            0.7152 * parseInt(h.slice(2, 4), 16) +
-            0.0722 * parseInt(h.slice(4, 6), 16)) /
-          255;
-        return lum > 0.55 ? 'light' : 'dark';
+    const captureHostThemeVars = (rawVars) => {
+      if (!rawVars || typeof rawVars !== 'object') return false;
+      const next = {};
+      let count = 0;
+      for (const [k, v] of Object.entries(rawVars)) {
+        if (typeof k === 'string' && k.startsWith('--') && typeof v === 'string' && v.trim()) {
+          next[k] = v.trim();
+          count += 1;
+        }
       }
-      return null;
+      if (count === 0) return false;
+      store.hostThemeVars = next;
+      return true;
     };
 
     window.addEventListener('message', (e) => {
       const msg = e.data;
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'theme-change') {
+        if (msg.prismSync === true) return;
+        const cssVars = msg.payload?.cssVariables || msg.cssVariables || null;
+        const varsUpdated = captureHostThemeVars(cssVars);
+        const rawPolarity = String(msg.theme || msg.polarity || msg.payload?.themeType || '').trim().toLowerCase();
         const inferred =
-          msg.theme === 'light' || msg.polarity === 'light' || msg.isDark === false
+          rawPolarity === 'light' || msg.isDark === false
             ? 'light'
-            : msg.theme === 'dark' || msg.polarity === 'dark' || msg.isDark === true
+            : rawPolarity === 'dark' || msg.isDark === true
               ? 'dark'
-              : inferPolarityFromCssVars(msg.payload?.cssVariables);
-        if (inferred && inferred !== store.hostPolarity) {
-          store.hostPolarity = inferred;
+              : inferPolarityFromCssVars(cssVars);
+        const polarityChanged = Boolean(inferred && inferred !== store.hostPolarity);
+        if (polarityChanged) store.hostPolarity = inferred;
+        if (polarityChanged || varsUpdated) {
           syncOpticalCssVars();
         }
       } else if (msg.type === 'prism-theme-sync' && msg.payload) {
@@ -21863,9 +22090,11 @@ function bootPrismStudioApp() {
     });
 
     window.addEventListener('prism-host-theme', (e) => {
+      const varsUpdated = captureHostThemeVars(e.detail);
       const inferred = inferPolarityFromCssVars(e.detail);
-      if (inferred && inferred !== store.hostPolarity) {
-        store.hostPolarity = inferred;
+      const polarityChanged = Boolean(inferred && inferred !== store.hostPolarity);
+      if (polarityChanged) store.hostPolarity = inferred;
+      if (polarityChanged || varsUpdated) {
         syncOpticalCssVars();
       }
     });

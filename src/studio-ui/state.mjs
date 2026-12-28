@@ -323,6 +323,7 @@ export const store = {
   pid: 0,
   version: PLUGIN_VERSION,
   hostPolarity: detectInitialHostPolarity(),
+  hostThemeVars: null,
 
   // Library UI state
   searchQuery: '',

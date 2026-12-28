@@ -1,7 +1,7 @@
 # Wallpaper Prism (`agy-wallpaper-prism`)
 
 > **Repository**: [https://github.com/azwosile/agy-wallpaper-prism](https://github.com/azwosile/agy-wallpaper-prism)  
-> **Version**: `2.5.2` · **Zero Agent Tokens** · **Zero `app.asar` Modification** · **License**: MIT
+> **Version**: `2.6.0` · **Zero Agent Tokens** · **Zero `app.asar` Modification** · **License**: MIT
 
 **适用于 Google Antigravity 的棱镜液态玻璃皮肤与动态壁纸工作台**  
 **Obsidian Prism Liquid Glass Skin & Wallpaper Engine Studio for Google Antigravity**
@@ -12,14 +12,25 @@
 
 ## 简体中文文档
 
-### 1. 简介与 `v2.5.1` 核心亮点
+### 1. 简介与 `v2.6.0` 核心亮点
 
 `agy-wallpaper-prism` 为 Google Antigravity 2.x 带来基于 **Obsidian Prism** 光学层次体系的整窗液态玻璃皮肤，以及兼容 **Steam Wallpaper Engine (`431960`)** 与本地多媒体的动态壁纸工作台：
 
 - **零 Agent 上下文 / Token 消耗**：插件默认不向模型注入任何 MCP 工具或系统提示词，渲染、流媒体与皮肤控制完全在带外 Sidecar 进程中运行。
 - **零 `app.asar` 侵入修改**：通过 **Zero-Enable Ephemeral CDP**（零持久域：严格禁用 `Page.enable`、`Runtime.enable`、`Page.addScriptToEvaluateOnNewDocument` 与 `Runtime.addBinding`）进行安全挂载，并具备 **Fail-Open** 首帧就绪门控与双阶段 `fsync` 启动金丝雀熔断保护。
 
-#### `v2.5.2` 新特性与稳定性亮点
+#### `v2.6.0` 新特性与 Antigravity `v2.36`–`v2.43` 兼容性升级
+
+1. **官方 `/theme` (`v2.43.0+`) 原生主题无缝共存与 `host-native` 真透传**
+   - 当 Prism 动态壁纸舞台（`#agy-prism-stage`）就绪激活时，自动以非破坏方式抑制 `#root` 内原生主题壁纸 `<img>` 避免双层叠花，关闭 Prism 或清空壁纸后即刻原样还原。
+   - 修复 `colorScheme: 'host-native'` 不再用硬编码 `!important` 覆盖宿主或自定义主题的 `--primary`、`--link`、`--sidebar`、`--card`、`--border`、`--popover` 与 `--muted-foreground`，并在 `syncSidecarIframes()` 下跳过向同级 Sidecar 广播硬编码色板；Studio UI 升级支持 `#rgb` / `#rrggbb` / `rgb()` / `rgba()` / `oklch()` 色彩解析并在 `host-native` 下真实继承宿主 `theme-change` 变量。
+   - 收紧 `SOLID_POPOVERS` 的 `.surface-glass` 通配规则（保护 Home 磨砂问候胶囊、悬浮回顶按钮与折叠态 Floating Composer），并补齐 `data-agy-theme` / `theme-light` / `data-theme` 主题极性检测与监听。
+2. **`v2.42+` Sidecar Needs Review 清理、最大化侧栏 Floating Composer 与新 DOM 适配**
+   - 移除 `sidecars/prism_studio/sidecar.json` 中非标准 `agent_permissions` 字段，避免 Antigravity `v2.42+` 误触发 **Needs Review** 暂停启用。
+   - 为 `>=840px` 宽屏/最大化侧栏下的 Studio 工作台底栏、抽屉页脚、可视化编辑器提示与 Toast 增加安全留白（避让 `v2.36+` 居中底部 Floating Composer 胶囊），并在 `panel-inject.js` 与 `<= 6,144 B` 微引导内排除 Floating Composer / 非主输入槽位挂载与角标遮挡。
+   - 加固 `v2.38` 季节性雪霜装饰与隐藏雪花按钮防护、适配 `v2.39`/`v2.40` 重设计侧栏与 Plugins / Automations 页面、改善浅色模式 Diff Gutter 与 `v2.43` Enhanced File Viewer（CSV/TSV/SVG/HTML）预览可读性，并前瞻放宽自更新清单白名单至官方 15 键（同时 `v2.6.0` 自身 `plugin.json` 严守传统 10 键以保障 `v2.5.2` 一键无缝升级）。
+
+#### `v2.5.2` 既有核心能力与稳定性亮点
 
 1. **NTFS Junction / 符号链接下 ESM 主入口判定修复（PR `#27`）**
    - 合并 `@Mokuringo` 贡献的 `src/engine/is-main-entry.mjs`，解决 `%USERPROFILE%\.gemini` 等祖先目录为 Windows NTFS Junction 或符号链接时，因 `import.meta.url` 与 `process.argv[1]` 真实/逻辑路径不一致导致 Sidecar 启动即退出的问题，统一收敛全仓 5 处主入口判定并新增 3 项回归测试（`test/junction-symlink-regressions.mjs`）。
@@ -71,14 +82,14 @@
 
 #### 方式 A：通过 GitHub Releases 压缩包安装（推荐普通用户）
 
-1. 前往 [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases) 下载对应版本的 `agy-wallpaper-prism-v2.5.2.tar.gz`（或 `.zip`）以及 `agy-wallpaper-prism-v2.5.2.tar.gz.sha256` 校验文件。
+1. 前往 [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases) 下载对应版本的 `agy-wallpaper-prism-v2.6.0.tar.gz`（或 `.zip`）以及 `agy-wallpaper-prism-v2.6.0.tar.gz.sha256` 校验文件。
 2. 校验压缩包 SHA-256 完整性后，将其**完整解压为真实文件夹**（Windows 下**切勿**使用 NTFS 目录联接 Junction 或符号链接 Symlink，Antigravity 会跳过非真实目录）至：
    - `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism`
-3. 在 Antigravity 内打开 [Wallpaper Prism 扩展管理页](customization://agy-wallpaper-prism) 确认已启用，之后即可在工作台顶部或 **宿主与系统** 标签页使用 **GitHub Release 一键自更新**（自动校验 `.sha256` 与 `tar-safe.mjs` 安全解包并在失败时原子回滚）。
+3. 在 Antigravity 内打开 [Wallpaper Prism 插件管理页](customization://agy-wallpaper-prism) 确认已启用，之后即可在工作台顶部或 **宿主与系统** 标签页使用 **GitHub Release 一键自更新**（自动校验 `.sha256` 与 `tar-safe.mjs` 安全解包并在失败时原子回滚）。
 
-#### 方式 B：通过 Antigravity Customizations / Market 安装
+#### 方式 B：通过 Antigravity Plugins (Customizations) / Market 安装
 
-- 在 Antigravity 打开 **Customizations / 扩展市场**（或点击 [Wallpaper Prism](customization://agy-wallpaper-prism)），搜索 `Wallpaper Prism`（`agy-wallpaper-prism`）并启用。
+- 在 Antigravity 打开左侧栏 **Plugins（旧称 Customizations）/ 扩展市场**（或点击 [Wallpaper Prism](customization://agy-wallpaper-prism)），搜索 `Wallpaper Prism`（`agy-wallpaper-prism`）并启用。
 
 #### 方式 C：本地源码开发安装（需 Node.js `>= 22.0.0`）
 
@@ -132,11 +143,11 @@ node scripts/install-local.mjs
 
 ```text
 agy-wallpaper-prism/
-├── plugin.json                     # 官方 10 键插件清单 (version: 2.5.2)
+├── plugin.json                     # 官方 10 键插件清单 (version: 2.6.0)
 ├── package.json                    # Node >=22 ESM 包配置与构建/打包/CLI 脚本
 ├── assets/logo.svg                 # 256×256 棱镜矢量图标
 ├── docs/                           # 双语文档导航、CHANGELOG、DSH 对齐规范与历史档案
-├── skills/wallpaper-prism/SKILL.md # Agent 按需调度与安全 CLI 指南 (v2.5.2)
+├── skills/wallpaper-prism/SKILL.md # Agent 按需调度与安全 CLI 指南 (v2.6.0)
 ├── .github/workflows/release.yml   # GitHub Actions 自动化验证与三产物发布流
 ├── src/
 │   ├── shared/                     # 12 区域统一 Schema、5 种玻璃风格、5 套光学预设与 516 键中英字典
@@ -166,7 +177,7 @@ agy-wallpaper-prism/
 | `npm run build` | `node scripts/build.mjs` | 将 `src/studio-ui/` 确定性内联构建为纯 LF `sidecars/prism_studio/index.html` |
 | `npm run install:local` | `node scripts/install-local.mjs` | 真实文件安装至 `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism` 并热同步 |
 | `npm test` | `node test/verify-all.mjs` | 运行全部自动化测试套件（提交前如有未提交修改，先设置 `$env:PRISM_ALLOW_DIRTY_GIT='1'`） |
-| `npm run pack:release` | `node scripts/pack-release.mjs` | 生成 `dist/agy-wallpaper-prism-v2.5.2.{tar.gz,tar.gz.sha256,zip}` 三产物 |
+| `npm run pack:release` | `node scripts/pack-release.mjs` | 生成 `dist/agy-wallpaper-prism-v2.6.0.{tar.gz,tar.gz.sha256,zip}` 三产物 |
 | `npm run status` | `node host/cli.mjs status` | 只读检查 Sidecar、CDP、快捷方式、金丝雀与当前壁纸状态 |
 | `npm run wake` | `node host/cli.mjs wake` | 温和唤醒并重新挂载宿主皮肤 |
 | `npm run reset-canary` | `node host/cli.mjs reset-canary` | 清除启动金丝雀 `tripped` 熔断状态并恢复启用 |
@@ -190,6 +201,8 @@ agy-wallpaper-prism/
   - Windows 下切勿使用 NTFS Junction/Symlink，请始终使用 `node scripts/install-local.mjs` 或解压真实目录。PR `#11` 单实例围栏会自动清理孤儿 Sidecar，且并发流代理池上限已扩至 `4` 路；可通过 `npm run status` 检查存活实例端口与状态。
 - **如何快速还原 Antigravity 原生外观**
   - 任意时刻按 **`Ctrl+Alt+Shift+R`** 或连续按 **`4× Esc`**，或在工作台顶部开关 / `Ctrl+Alt+W` 浮窗一键关闭，也可运行 `npm run restore` 或 `npm run reset-canary`。
+- **与 Antigravity 官方 `/theme` (`v2.43.0+`) 原生主题共存**
+  - 当 Prism 动态壁纸激活时，系统会非破坏地隐藏 `#root` 内的原生主题静态壁纸 `<img>` 避免双图叠花，关闭 Prism 或清空壁纸即自动恢复；在「棱镜外观」中选择 **`跟随宿主原色 (host-native)`** 即可完整保留官方 `/theme` 自定义配色与同级 Sidecar 主题色。
 - **与 `Antigravity-Chinese-Localization` 汉化插件共存**
   - 皮肤与 12 区域实时拾取器均只使用结构化选择器，状态属性仅挂载于 `<html>`（零 `<body>` DOM 变异，零文本/`aria-label` 选择器），不会干扰汉化翻译生命周期。
 
@@ -222,14 +235,25 @@ agy-wallpaper-prism/
 
 ## English Documentation
 
-### 1. Overview & `v2.5.2` Release Highlights
+### 1. Overview & `v2.6.0` Release Highlights
 
 `agy-wallpaper-prism` delivers an **Obsidian Prism** layered acrylic workbench skin and a full **Steam Wallpaper Engine (`431960`)** + local media studio for Google Antigravity 2.x:
 
 - **Zero Agent Context/Token Overhead**: Registers no model-visible tools or prompt injections; all rendering, media streaming, and configuration run out-of-band in a gentle Sidecar process.
 - **Zero `app.asar` Modification**: Attaches passively via **Zero-Enable Ephemeral CDP** (zero `Page.enable`, `Runtime.enable`, `Page.addScriptToEvaluateOnNewDocument`, or `Runtime.addBinding`), gated by a Fail-Open first-frame media stage and two-phase `fsync` Boot Canary circuit breaker.
 
-#### What's New in `v2.5.2`
+#### What's New in `v2.6.0`
+
+1. **Official `/theme` (`v2.43.0+`) Coexistence & True `host-native` Passthrough**
+   - Non-destructively suppresses native theme wallpaper `<img>` layers inside `#root` while Prism's `#agy-prism-stage` dynamic wallpaper is active & decoded (preventing double-stacking/obscuring), and restores them immediately when Prism is disabled or wallpaper is cleared.
+   - Fixes `colorScheme: 'host-native'` across Live and Static engines so native/custom theme CSS variables (`--primary`, `--link`, `--sidebar`, `--card`, `--border`, `--popover`, `--muted-foreground`) are preserved rather than clobbered with `!important` overrides, and skips hardcoded palette broadcasts in `syncSidecarIframes()` so sibling sidecars keep native theme variables. Upgrades Studio UI color parsing (`#rgb`, `#rrggbb`, `rgb()`, `rgba()`, `oklch()`) and `host-native` host `theme-change` variable inheritance.
+   - Tightens `SOLID_POPOVERS` `.surface-glass` rules (protecting the Home frosted greeting pill, floating scroll-to-top button, and collapsed Floating Composer pill) and adds `data-agy-theme` / `theme-light` / `data-theme` polarity detection & `MutationObserver` support across `wallpaper-inject.js` and `panel-inject.js`.
+2. **`v2.42+` Sidecar Review Hygiene, Maximized Side Panel Floating Composer & New Host DOM Hardening**
+   - Removes non-standard `agent_permissions` from `sidecars/prism_studio/sidecar.json` so Antigravity `v2.42+` never holds the plugin in **Needs Review**.
+   - Adds safe bottom clearance (`>=84px` at `>=840px` wide/maximized views) across Studio scroll panes, drawer footers, Visual Editor hints/inspector, and toast stacks to clear the centered `v2.36+` Floating Composer pill, and excludes Floating Composer / non-main composer slots across `panel-inject.js` and the `<= 6,144 B` micro-loader.
+   - Hardens `v2.38` seasonal snow/frost Composer exclusions, `v2.39`/`v2.40` redesigned sidebar & Plugins/Automations pages, light-mode diff gutters, `v2.43` Enhanced File Viewer (CSV/TSV/SVG/HTML) readability, defensive `antigravity-file://`/`ui://` CDP target filtering, and forward-compatible 15-key `tar-safe.mjs`/`pack-release.mjs` manifest allowlists (while keeping `v2.6.0`'s own `plugin.json` within the legacy 10 keys for seamless `v2.5.2` 1-click self-update).
+
+#### Prior Highlights (`v2.5.2`)
 
 1. **NTFS Junction & Symlink ESM Main-Entry Fix (PR `#27`)**
    - Merges `@Mokuringo`'s `src/engine/is-main-entry.mjs`, fixing Sidecar premature exit when an ancestor directory (e.g., `%USERPROFILE%\.gemini`) is an NTFS Junction or symlink by resolving real paths via `realpathSync.native` across all 5 ESM entrypoints, backed by 3 regression tests in `test/junction-symlink-regressions.mjs`.
@@ -281,14 +305,14 @@ agy-wallpaper-prism/
 
 #### Method A — GitHub Releases Archive (Recommended for Users)
 
-1. Download `agy-wallpaper-prism-v2.5.2.tar.gz` (or `.zip`) and `agy-wallpaper-prism-v2.5.2.tar.gz.sha256` from [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases).
+1. Download `agy-wallpaper-prism-v2.6.0.tar.gz` (or `.zip`) and `agy-wallpaper-prism-v2.6.0.tar.gz.sha256` from [GitHub Releases](https://github.com/azwosile/agy-wallpaper-prism/releases).
 2. Verify the SHA-256 checksum and extract as a **real directory** (never an NTFS junction or symlink on Windows, which Antigravity ignores) into:
    - `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism`
-3. Manage or enable the plugin via [Wallpaper Prism Customizations](customization://agy-wallpaper-prism). Installed release builds support **1-Click GitHub Release Self-Update** inside Studio (**Host & System**) with `.sha256` verification, `tar-safe.mjs` validation, and atomic rollback.
+3. Manage or enable the plugin via [Wallpaper Prism Plugins (Customizations)](customization://agy-wallpaper-prism). Installed release builds support **1-Click GitHub Release Self-Update** inside Studio (**Host & System**) with `.sha256` verification, `tar-safe.mjs` validation, and atomic rollback.
 
-#### Method B — Antigravity Market / Customizations UI
+#### Method B — Antigravity Market / Plugins (Customizations) UI
 
-- Open Antigravity's Customizations marketplace (or click [Wallpaper Prism](customization://agy-wallpaper-prism)), search for `Wallpaper Prism` (`agy-wallpaper-prism`), and enable it.
+- Open Antigravity's **Plugins (Customizations)** sidebar page (or click [Wallpaper Prism](customization://agy-wallpaper-prism)), search for `Wallpaper Prism` (`agy-wallpaper-prism`), and enable it.
 
 #### Method C — Local Development from Source (Node.js `>= 22.0.0`)
 
@@ -340,11 +364,11 @@ node scripts/install-local.mjs
 
 ```text
 agy-wallpaper-prism/
-├── plugin.json                     # Official 10-key plugin manifest (version: 2.5.2)
+├── plugin.json                     # Official 10-key plugin manifest (version: 2.6.0)
 ├── package.json                    # Node >=22 ESM package & build/pack/CLI scripts
 ├── assets/logo.svg                 # 256×256 faceted Prism vector icon
 ├── docs/                           # Bilingual docs index, CHANGELOG, DSH parity spec & archives
-├── skills/wallpaper-prism/SKILL.md # Agent navigation & safe CLI skill (v2.5.2)
+├── skills/wallpaper-prism/SKILL.md # Agent navigation & safe CLI skill (v2.6.0)
 ├── .github/workflows/release.yml   # Automated CI verification & 3-artifact GitHub Release workflow
 ├── src/
 │   ├── shared/                     # 12-region schema, 5 glass styles, 5 scene presets & 516-key zh/en i18n
@@ -374,7 +398,7 @@ All commands align verbatim with `package.json` (requires Node.js `>= 22.0.0`):
 | `npm run build` | `node scripts/build.mjs` | Build deterministic pure-LF single-file `sidecars/prism_studio/index.html` |
 | `npm run install:local` | `node scripts/install-local.mjs` | Real-file install into `<USER_HOME>/.gemini/config/plugins/agy-wallpaper-prism` + live reload |
 | `npm test` | `node test/verify-all.mjs` | Run all verification suites (set `$env:PRISM_ALLOW_DIRTY_GIT='1'` when testing uncommitted edits) |
-| `npm run pack:release` | `node scripts/pack-release.mjs` | Produce deterministic `dist/agy-wallpaper-prism-v2.5.2.{tar.gz,tar.gz.sha256,zip}` |
+| `npm run pack:release` | `node scripts/pack-release.mjs` | Produce deterministic `dist/agy-wallpaper-prism-v2.6.0.{tar.gz,tar.gz.sha256,zip}` |
 | `npm run status` | `node host/cli.mjs status` | Read-only diagnostic report (Sidecar, CDP, shortcuts, canary, active item) |
 | `npm run wake` | `node host/cli.mjs wake` | Gently wake and mount the Prism skin |
 | `npm run reset-canary` | `node host/cli.mjs reset-canary` | Clear tripped Boot Canary Safe Mode and re-enable skin |
@@ -398,6 +422,8 @@ Additional direct CLI commands: `node host/cli.mjs preset <crisp|crystal|islands
   - Never symlink or NTFS-junction the plugin directory on Windows; use `node scripts/install-local.mjs` or extract a real folder. PR `#11` fences superseded Sidecar instances and auto-exits orphans, and `MAX_CONCURRENT_STREAM_PROXIES = 4` prevents multi-window pool contention; run `npm run status` to inspect live health.
 - **Instant native appearance recovery / Boot Canary tripped**
   - Press **`Ctrl+Alt+Shift+R`** or **`4× Esc`** anytime, toggle off from Studio / Quick Prism, or run `npm run restore` / `npm run reset-canary`.
+- **Coexistence with Official Antigravity `/theme` (`v2.43.0+`)**
+  - While Prism's dynamic wallpaper is active, native theme wallpaper `<img>` layers inside `#root` are suppressed non-destructively and automatically restored when Prism is disabled or wallpaper is cleared. Choose **`Host Native (host-native)`** in Prism Skin to keep your custom `/theme` color tokens intact across both the host window and sibling Sidecar iframes.
 - **Coexistence with `Antigravity-Chinese-Localization`**
   - Both the skin and 12-region Live Region Picker rely strictly on structural DOM selectors and `<html>`-only state attributes (`0` `<body>` mutations, `0` text/`aria-label` selectors), preventing translation interference.
 

@@ -5,7 +5,7 @@ description: Open and control the Wallpaper Prism sidecar studio, optional custo
 
 # Wallpaper Prism (`agy-wallpaper-prism`)
 
-`agy-wallpaper-prism` (`v2.5.2`) brings `dsh-plugin-wallpaper-engine` media parity and `obsidian-prism` layered acrylic aesthetics to Google Antigravity with **zero Agent context/token overhead** and **zero modifications to `app.asar`**.
+`agy-wallpaper-prism` (`v2.6.0`) brings `dsh-plugin-wallpaper-engine` media parity and `obsidian-prism` layered acrylic aesthetics to Google Antigravity with **zero Agent context/token overhead** and **zero modifications to `app.asar`**.
 
 ---
 
@@ -15,9 +15,11 @@ Whenever the user asks to browse wallpapers, adjust Prism glass settings, open t
 
 - [Wallpaper Prism](sidecar://agy-wallpaper-prism/prism_studio/)
 
-To let the user enable, disable, or manage the plugin bundle itself on Antigravity's Customizations page, emit:
+To let the user enable, disable, or manage the plugin bundle itself on Antigravity's **Plugins (Customizations)** page, emit:
 
 - [Wallpaper Prism](customization://agy-wallpaper-prism)
+
+> **Coexistence with Official `/theme` (`v2.43.0+`)**: Wallpaper Prism works cleanly alongside Antigravity's native Custom Theme plugins (`/theme`). When Prism's dynamic wallpaper (`#agy-prism-stage`) is active, native theme wallpaper `<img>` layers inside `#root` are suppressed non-destructively (and restored immediately when Prism is disabled or wallpaper is cleared). Selecting **`colorScheme: "host-native"`** preserves native/custom `/theme` CSS variables across both the host window and sibling Sidecar iframes without overwriting `--primary`, `--link`, `--sidebar`, `--card`, `--border`, `--popover`, or `--muted-foreground`.
 
 ---
 
@@ -42,7 +44,7 @@ To let the user enable, disable, or manage the plugin bundle itself on Antigravi
 
 ## 3. Safe CLI Diagnostics & Controls (`host/cli.mjs`)
 
-The thin CLI (`v2.5.2`) communicates safely with the running Sidecar API (authenticated via `X-Sidecar-Token` from `server_info.json`, or atomic offline `config.json`) and **never kills or restarts Antigravity**:
+The thin CLI (`v2.6.0`) communicates safely with the running Sidecar API (authenticated via `X-Sidecar-Token` from `server_info.json`, or atomic offline `config.json`) and **never kills or restarts Antigravity**:
 
 ```powershell
 # Inspect Sidecar, library, canary, and CDP host connection status (read-only)

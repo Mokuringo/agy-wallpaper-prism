@@ -128,6 +128,127 @@ export function rgbToHex(r, g, b) {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
+/**
+ * Parse `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, or `oklch()`
+ * into an `[r, g, b, a]` tuple (RGB 0..255, alpha 0..1), or `null` if invalid.
+ */
+export function parseCssColorToRgb(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+
+  // Hex: #rgb, #rgba, #rrggbb, #rrggbbaa
+  if (s.startsWith('#')) {
+    const h = s.slice(1);
+    if (/^[0-9a-f]{3}$/i.test(h)) {
+      return [
+        parseInt(h[0] + h[0], 16),
+        parseInt(h[1] + h[1], 16),
+        parseInt(h[2] + h[2], 16),
+        1,
+      ];
+    }
+    if (/^[0-9a-f]{4}$/i.test(h)) {
+      return [
+        parseInt(h[0] + h[0], 16),
+        parseInt(h[1] + h[1], 16),
+        parseInt(h[2] + h[2], 16),
+        clampNum(parseInt(h[3] + h[3], 16) / 255, 0, 1),
+      ];
+    }
+    if (/^[0-9a-f]{6}$/i.test(h)) {
+      return [
+        parseInt(h.slice(0, 2), 16),
+        parseInt(h.slice(2, 4), 16),
+        parseInt(h.slice(4, 6), 16),
+        1,
+      ];
+    }
+    if (/^[0-9a-f]{8}$/i.test(h)) {
+      return [
+        parseInt(h.slice(0, 2), 16),
+        parseInt(h.slice(2, 4), 16),
+        parseInt(h.slice(4, 6), 16),
+        clampNum(parseInt(h.slice(6, 8), 16) / 255, 0, 1),
+      ];
+    }
+    return null;
+  }
+
+  // rgb() / rgba() (comma or CSS Color 4 space/slash notation, optional % channels)
+  const rgbM = /^rgba?\(\s*([\d.]+%?)[\s,]+([\d.]+%?)[\s,]+([\d.]+%?)(?:[\s,/]+([\d.]+%?))?\s*\)$/i.exec(s);
+  if (rgbM) {
+    const parseCh = (tok) =>
+      tok.endsWith('%')
+        ? clampNum(Math.round((parseFloat(tok) / 100) * 255), 0, 255)
+        : clampNum(Math.round(Number(tok)), 0, 255);
+    const aRaw = rgbM[4];
+    const alpha = aRaw === undefined ? 1 : aRaw.endsWith('%') ? parseFloat(aRaw) / 100 : parseFloat(aRaw);
+    if (!Number.isFinite(alpha)) return null;
+    return [parseCh(rgbM[1]), parseCh(rgbM[2]), parseCh(rgbM[3]), clampNum(alpha, 0, 1)];
+  }
+
+  // oklch(L C H [/ alpha]) -> OKLab -> linear sRGB -> gamma sRGB
+  const okM = /^oklch\(\s*([\d.]+%?)\s+([\d.]+%?)\s+([\d.+-]+(?:deg|rad|turn|grad)?|none)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(s);
+  if (okM) {
+    const L = okM[1].endsWith('%') ? parseFloat(okM[1]) / 100 : parseFloat(okM[1]);
+    const C = okM[2].endsWith('%') ? (parseFloat(okM[2]) / 100) * 0.4 : parseFloat(okM[2]);
+    const hRaw = String(okM[3] || '0').toLowerCase();
+    let hRad = 0;
+    if (hRaw !== 'none') {
+      const hVal = parseFloat(hRaw);
+      if (Number.isFinite(hVal)) {
+        if (hRaw.endsWith('rad')) hRad = hVal;
+        else if (hRaw.endsWith('turn')) hRad = hVal * Math.PI * 2;
+        else if (hRaw.endsWith('grad')) hRad = (hVal * Math.PI) / 200;
+        else hRad = (hVal * Math.PI) / 180;
+      }
+    }
+    if (!Number.isFinite(L) || !Number.isFinite(C)) return null;
+    const lc = clampNum(L, 0, 1);
+    const cc = Math.max(0, C);
+    const a = cc * Math.cos(hRad);
+    const b = cc * Math.sin(hRad);
+    const l_ = lc + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = lc - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = lc - 0.0894841775 * a - 1.2914855480 * b;
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const sv = s_ * s_ * s_;
+    const toSrgb = (lin) => {
+      const clamped = clampNum(lin, 0, 1);
+      const enc = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
+      return clampNum(Math.round(enc * 255), 0, 255);
+    };
+    const aRaw = okM[4];
+    const alpha = aRaw === undefined ? 1 : aRaw.endsWith('%') ? parseFloat(aRaw) / 100 : parseFloat(aRaw);
+    return [
+      toSrgb(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * sv),
+      toSrgb(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * sv),
+      toSrgb(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * sv),
+      clampNum(Number.isFinite(alpha) ? alpha : 1, 0, 1),
+    ];
+  }
+
+  return null;
+}
+
+export function inferPolarityFromCssVars(vars) {
+  if (!vars || typeof vars !== 'object') return null;
+  const bgRaw = vars['--background'] || vars['--body-background'] || vars['--shell'] || vars['--content'] || '';
+  const bg = parseCssColorToRgb(bgRaw);
+  if (bg && bg[3] > 0.1) {
+    const luma = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) / 255;
+    return luma > 0.55 ? 'light' : 'dark';
+  }
+  const fgRaw = vars['--foreground'] || vars['--color-foreground'] || '';
+  const fg = parseCssColorToRgb(fgRaw);
+  if (fg && fg[3] > 0.1) {
+    const luma = (0.2126 * fg[0] + 0.7152 * fg[1] + 0.0722 * fg[2]) / 255;
+    return luma > 0.55 ? 'dark' : 'light';
+  }
+  return null;
+}
+
 export function weColorToHex(raw) {
   if (!raw || typeof raw !== 'string') return '';
   const trimmed = raw.trim();
@@ -1084,9 +1205,77 @@ export function syncOpticalCssVars() {
   root.dataset.skinEnabled = store.skinEnabled ? 'true' : 'false';
   root.lang = curLocale() === 'en' ? 'en' : 'zh-CN';
 
-  root.style.setProperty('--prism-accent', tokens.accent);
-  root.style.setProperty('--prism-accent-rgb', tokens.accentRgb);
-  root.style.setProperty('--prism-accent-fg', tokens.accentFg);
+  // Inherit host native/custom /theme CSS variables cleanly when colorScheme === 'host-native'
+  const hostVars = eff.colorScheme === 'host-native' && store.hostThemeVars && typeof store.hostThemeVars === 'object'
+    ? store.hostThemeVars
+    : null;
+  const HOST_VAR_PROPS = [
+    '--prism-host-base-rgb',
+    '--prism-host-shade-rgb',
+    '--prism-host-tint-1-rgb',
+    '--prism-host-tint-2-rgb',
+    '--prism-host-popover-rgb',
+    '--prism-host-fg',
+    '--prism-host-fg-2',
+    '--prism-host-fg-muted',
+    '--prism-host-fg-faint',
+  ];
+  let resolvedAccent = tokens.accent;
+  let resolvedAccentRgb = tokens.accentRgb;
+  let resolvedAccentFg = tokens.accentFg;
+  if (hostVars) {
+    const setTriplet = (prop, ...keys) => {
+      for (const k of keys) {
+        const parsed = parseCssColorToRgb(hostVars[k]);
+        if (parsed && parsed[3] > 0.1) {
+          root.style.setProperty(prop, `${parsed[0]}, ${parsed[1]}, ${parsed[2]}`);
+          return parsed;
+        }
+      }
+      root.style.removeProperty(prop);
+      return null;
+    };
+    const setHexColor = (prop, ...keys) => {
+      for (const k of keys) {
+        const parsed = parseCssColorToRgb(hostVars[k]);
+        if (parsed && parsed[3] > 0.1) {
+          root.style.setProperty(prop, rgbToHex(parsed[0], parsed[1], parsed[2]));
+          return parsed;
+        }
+      }
+      root.style.removeProperty(prop);
+      return null;
+    };
+    setTriplet('--prism-host-base-rgb', '--background', '--body-background', '--content');
+    setTriplet('--prism-host-shade-rgb', '--sidebar', '--color-sidebar', '--background');
+    setTriplet('--prism-host-tint-1-rgb', '--card', '--color-card', '--secondary');
+    setTriplet('--prism-host-tint-2-rgb', '--secondary', '--muted', '--card');
+    setTriplet('--prism-host-popover-rgb', '--popover', '--card', '--background');
+    setHexColor('--prism-host-fg', '--foreground');
+    setHexColor('--prism-host-fg-2', '--secondary-foreground', '--foreground');
+    setHexColor('--prism-host-fg-muted', '--muted-foreground');
+    setHexColor('--prism-host-fg-faint', '--placeholder', '--muted-foreground');
+    if (eff.accentMode === 'palette') {
+      const hostPri = parseCssColorToRgb(hostVars['--primary'] || hostVars['--color-primary'] || hostVars['--accent'] || '');
+      if (hostPri && hostPri[3] > 0.1) {
+        resolvedAccent = rgbToHex(hostPri[0], hostPri[1], hostPri[2]);
+        resolvedAccentRgb = `${hostPri[0]}, ${hostPri[1]}, ${hostPri[2]}`;
+        const hostPriFg = parseCssColorToRgb(hostVars['--primary-foreground'] || '');
+        resolvedAccentFg =
+          hostPriFg && hostPriFg[3] > 0.1
+            ? rgbToHex(hostPriFg[0], hostPriFg[1], hostPriFg[2])
+            : relLumRgb([hostPri[0], hostPri[1], hostPri[2]]) > 0.42
+              ? '#0B1020'
+              : '#FFFFFF';
+      }
+    }
+  } else {
+    for (const p of HOST_VAR_PROPS) root.style.removeProperty(p);
+  }
+
+  root.style.setProperty('--prism-accent', resolvedAccent);
+  root.style.setProperty('--prism-accent-rgb', resolvedAccentRgb);
+  root.style.setProperty('--prism-accent-fg', resolvedAccentFg);
   root.style.setProperty('--prism-wall-tint-rgb', tokens.wallTintRgb);
   root.style.setProperty('--prism-wall-tint-mix', `${Math.round((eff.wallTintMix || 0) * 1000) / 10}%`);
 

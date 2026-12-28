@@ -1,4 +1,4 @@
-// Host injection script loader & client skin payload builder for agy-wallpaper-prism v2.5.2.
+// Host injection script loader & client skin payload builder for agy-wallpaper-prism v2.6.0.
 // Consumed by `sidecars/prism_studio/main.mjs`, `cdp-bridge.mjs`, and `test/verify-all.mjs`.
 
 import { readFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ import {
   sanitizeFontFamily,
 } from '../shared/schema.mjs';
 
-const VERSION = '2.5.2';
+const VERSION = '2.6.0';
 const ZERO_BLUR_REGION_SET = new Set(ZERO_BLUR_BY_DEFAULT_REGIONS);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -264,7 +264,7 @@ const SOLID_POPOVERS = Object.freeze([
   '.agy-tip-card',
   '.agy-selection-pill',
   '[data-base-ui-portal] :is([role="listbox"], [role="menu"], [role="dialog"], .agy-popover, .agy-overlay)',
-  '.surface-glass:not(.surface-composer):not(.surface-composer-card):not(.agy-user-bubble):not(.agy-user-bubble-frame):not(.agy-takeover-card):not(.agy-scroll-bottom)',
+  '.surface-glass:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], [data-browser-occluder="true"], [data-radix-popper-content-wrapper] *, [data-base-ui-portal] *, .agy-popover, .agy-menu, .agy-overlay, .agy-dialog, .agy-toast, .agy-fastpick, .compact-tooltip, .toast-root, .agy-tip-card, .agy-selection-pill):not(.surface-composer):not(.surface-composer-card):not(.agy-composer):not(.agy-user-bubble):not(.agy-user-bubble-frame):not(.agy-takeover-card):not(.agy-takeover-frame):not(.agy-scroll-bottom):not(.agy-scroll-top):not([data-testid*="scroll-top"]):not([data-testid*="scroll-to-top"]):not([data-testid*="greeting"]):not([data-floating-composer]):not([data-floating-composer] *):not([data-testid*="floating-composer"]):not([data-testid*="floating-composer"] *):not(.agy-floating-composer):not(.floating-composer):not([data-side-panel-composer]):not([data-side-panel-composer] *)',
 ]);
 
 const DOM_TYPO_REGION_ORDER = Object.freeze([
@@ -1745,6 +1745,11 @@ function buildPolarityTokenVarsCss(cfg, tok, isLight) {
     `  --prism-sb-project-fs: ${sbProjFs}px;`,
     `  --prism-sb-item-fs: ${sbItemFs}px;`,
     `  --prism-sb-section-lh: ${sbSectionLh};`,
+    `  --prism-diff-ins-bg: ${isLight ? 'rgba(22, 163, 74, 0.18)' : 'rgba(46, 160, 67, 0.24)'};`,
+    `  --prism-diff-del-bg: ${isLight ? 'rgba(220, 38, 38, 0.17)' : 'rgba(248, 81, 73, 0.24)'};`,
+    `  --prism-diff-ins-gutter-bg: ${isLight ? 'rgba(22, 163, 74, 0.30)' : 'rgba(46, 160, 67, 0.36)'};`,
+    `  --prism-diff-del-gutter-bg: ${isLight ? 'rgba(220, 38, 38, 0.28)' : 'rgba(248, 81, 73, 0.36)'};`,
+    `  --prism-viewer-preview-bg: rgba(var(--prism-tint-1-rgb), ${isLight ? '0.92' : '0.88'});`,
     ...regionTypoVars,
   ].join('\n');
 }
@@ -1773,7 +1778,7 @@ function buildSidebarStyleOverrideCss(sbListStyle, leftSbScope, stickySelectors 
   const sbProjExpandedSel =
     ':is(button[data-testid="project-header"][aria-expanded="true"], [data-project-card="true"][aria-expanded="true"], [data-sidebar-section-drop-id]:not([data-sidebar-section-collapsed="true"]) :is(button[data-testid="project-header"], [data-project-card="true"]):not([aria-expanded="false"]))';
   const sbChildRowsWrapSel =
-    `${leftSbScope} [data-sidebar-section-id]:not([data-sidebar-section-id="main-section-header"]):has(.agy-sidebar-row.pl-\\[30px\\], [data-testid="conversation-row-sidebar"].pl-\\[30px\\], .agy-sidebar-row.pl-5, [data-testid="conversation-row-sidebar"].pl-5)`;
+    `${leftSbScope} :is([data-sidebar-section-id]:not([data-sidebar-section-id="main-section-header"]), [data-testid="project-conversations"], [data-testid="pinned-conversations"], [data-testid="status-group-items"]):has(:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):is(.pl-\\[30px\\], .pl-5, .pl-6, .pl-7, .pl-8, [data-depth], [data-nested="true"], [data-indent]))`;
 
   if (sbListStyle === 'underline') {
     return `
@@ -2151,8 +2156,9 @@ export function buildStaticCssSheet(payload = {}) {
   const rightPaneBeforeCss = rightPaneCarriers.map((s) => `${s}${notHole}::before`).join(',\n');
 
   const mainPageCarriers = [
-    'div.bg-background:not(.agy-shell):not(.sticky):not([style*="sticky"]):not(.agy-dialog):not(.settings-modal-container):has([data-testid="customizations-search"], [data-testid="customizations-marketplace"], [data-testid="customizations-installed"])',
+    'div.bg-background:not(.agy-shell):not(.sticky):not([style*="sticky"]):not(.agy-dialog):not(.settings-modal-container):has([data-testid="customizations-search"], [data-testid="customizations-marketplace"], [data-testid="customizations-installed"], [data-testid="plugins-search"], [data-testid="plugins-marketplace"], [data-testid="plugins-installed"], [data-testid="plugins-tabs"], [data-testid="automations-page"], [data-testid="automations-list"])',
     '[data-testid="plugin-detail"]',
+    '[data-testid="automations-page"]',
   ];
   const mainPageHostCss = mainPageCarriers.map((s) => `${s}${notHole}`).join(',\n');
   const mainPageBeforeCss = mainPageCarriers.map((s) => `${s}${notHole}::before`).join(',\n');
@@ -2308,13 +2314,35 @@ ${scopePfx}[data-testid="planner-response-text"] :is(pre, pre > div.rounded-xl.b
 }`;
   }
 
-  const fgOverrideCss =
-    cfg.colorScheme !== 'host-native'
-      ? `  --foreground: var(--prism-fg) !important;
+  const isHostNative = cfg.colorScheme === 'host-native';
+  const paletteOverrideCss = !isHostNative
+    ? `  --sidebar: var(--prism-surface-sidebar) !important;
+  --color-sidebar: var(--prism-surface-sidebar) !important;
+  --sidebar-muted: var(--prism-sidebar-muted) !important;
+  --sidebar-secondary: var(--prism-sidebar-secondary) !important;
+  --card: var(--prism-surface-card) !important;
+  --color-card: var(--prism-surface-card) !important;
+  --card-border: var(--prism-border-card) !important;
+  --card-edge: var(--prism-border-workspace) !important;
+  --border: var(--prism-border-sash) !important;
+  --color-border: var(--prism-border-sash) !important;
+  --popover: var(--prism-surface-popover) !important;
+  --secondary: var(--prism-secondary-bg) !important;
+  --muted: var(--prism-muted-bg) !important;
+  --foreground: var(--prism-fg) !important;
   --secondary-foreground: var(--prism-fg-2) !important;
   --muted-foreground: var(--prism-fg-muted) !important;
-  --placeholder: var(--prism-fg-faint) !important;\n`
-      : '';
+  --placeholder: var(--prism-fg-faint) !important;
+  --primary: var(--prism-accent) !important;
+  --color-primary: var(--prism-accent) !important;
+  --primary-foreground: var(--prism-accent-fg) !important;
+  --link: var(--prism-link) !important;
+  --onyx-frame: var(--prism-surface-sidebar) !important;
+  --onyx-well: var(--prism-surface-chat) !important;
+  --onyx-raised: var(--prism-surface-card) !important;
+  --onyx-selected: var(--prism-surface-selected, var(--prism-accent-soft)) !important;
+  --onyx-key: var(--prism-surface-control-active, var(--prism-secondary-bg)) !important;\n`
+    : '';
 
   const caretColorCss = cfg.caretColor || 'var(--prism-accent)';
   const solidPopoversList = SOLID_POPOVERS.join(', ');
@@ -2324,7 +2352,7 @@ ${scopePfx}[data-testid="planner-response-text"] :is(pre, pre > div.rounded-xl.b
 ${buildPolarityTokenVarsCss(cfg, darkTok, false)}
   --prism-static-wall: ${wallBgDark};
 }
-body.light, html.light body {
+body.light, html.light body, body.theme-light, html.theme-light body, body[data-agy-theme*="light" i] {
 ${buildPolarityTokenVarsCss(cfg, lightTok, true)}
   --prism-static-wall: ${wallBgLight};
 }
@@ -2366,45 +2394,18 @@ body,
   --shell: transparent !important;
   --shell-canvas: transparent !important;
   --content: var(--prism-surface-chat) !important;
-  --sidebar: var(--prism-surface-sidebar) !important;
-  --color-sidebar: var(--prism-surface-sidebar) !important;
-  --sidebar-muted: var(--prism-sidebar-muted) !important;
-  --sidebar-secondary: var(--prism-sidebar-secondary) !important;
-  --card: var(--prism-surface-card) !important;
-  --color-card: var(--prism-surface-card) !important;
-  --card-border: var(--prism-border-card) !important;
-  --card-edge: var(--prism-border-workspace) !important;
-  --border: var(--prism-border-sash) !important;
-  --color-border: var(--prism-border-sash) !important;
-  --popover: var(--prism-surface-popover) !important;
-  --secondary: var(--prism-secondary-bg) !important;
-  --muted: var(--prism-muted-bg) !important;
-${fgOverrideCss}  --primary: var(--prism-accent) !important;
-  --color-primary: var(--prism-accent) !important;
-  --primary-foreground: var(--prism-accent-fg) !important;
-  --link: var(--prism-link) !important;
-  --onyx-frame: var(--prism-surface-sidebar) !important;
-  --onyx-well: var(--prism-surface-chat) !important;
-  --onyx-raised: var(--prism-surface-card) !important;
-  --onyx-selected: var(--prism-surface-selected, var(--prism-accent-soft)) !important;
-  --onyx-key: var(--prism-surface-control-active, var(--prism-secondary-bg)) !important;
-  --vscode-editor-background: transparent !important;
+${paletteOverrideCss}  --vscode-editor-background: transparent !important;
   --vscode-editorGutter-background: transparent !important;
   --vscode-sideBar-background: transparent !important;
   --vscode-sideBarSectionHeader-background: transparent !important;
   --vscode-activityBar-background: transparent !important;
   --vscode-panel-background: transparent !important;
   --vscode-terminal-background: transparent !important;
-  --editor-diff-inserted-line-background: rgba(46, 160, 67, 0.24) !important;
-  --editor-diff-removed-line-background: rgba(248, 81, 73, 0.24) !important;
+  --editor-diff-inserted-line-background: var(--prism-diff-ins-bg, rgba(46, 160, 67, 0.24)) !important;
+  --editor-diff-removed-line-background: var(--prism-diff-del-bg, rgba(248, 81, 73, 0.24)) !important;
+  --editor-diff-inserted-gutter-background: var(--prism-diff-ins-gutter-bg, rgba(46, 160, 67, 0.36)) !important;
+  --editor-diff-removed-gutter-background: var(--prism-diff-del-gutter-bg, rgba(248, 81, 73, 0.36)) !important;
   --editor-selection-background: var(--prism-editor-selection-bg) !important;
-}${
-  cfg.colorScheme === 'host-native'
-    ? `
-body.light, html.light body {
-  --muted-foreground: #475569 !important;
-}`
-    : ''
 }${
   cfg.transparentWindowControls !== false
     ? `
@@ -2413,9 +2414,19 @@ html:not([data-has-browser-hole="true"]) body {
 }`
     : ''
 }
+${
+  safeImg
+    ? `
+#root :is(img[data-theme-wallpaper], img[data-agy-theme-wallpaper], img[data-testid="theme-wallpaper"], img[data-testid="home-wallpaper"], img[data-testid="chat-wallpaper"], img[data-testid="chat-column-wallpaper"], img[data-testid^="theme-wallpaper-"], [data-theme-wallpaper] > img, [data-agy-theme-wallpaper] > img, .agy-theme-wallpaper > img, img.agy-theme-wallpaper, .theme-wallpaper > img, img.theme-wallpaper, img.pointer-events-none[aria-hidden="true"], :is(.agy-home, .agy-shell, [data-testid="conversation-view"], [data-main-content-body]) > img.pointer-events-none[alt=""]):not(#agy-prism-stage *):not([data-testid="user-message-bubble"] *):not([data-testid="planner-response-text"] *):not([data-testid="artifact-card"] *):not([data-testid="media-modal"] *):not([role="dialog"] *):not(.settings-modal-container *):not([data-testid="customization-card"] *):not([data-testid="plugin-detail"] *):not(button *):not(a *) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}`
+    : ''
+}
 
 #root, .monaco-workbench { position: relative; z-index: 1; }
-:where(#root, #root > div${sibEx}, #root > div > div${sibEx}, #root > div > div > div${sibEx}, .agy-shell, .agy-inset-shell, .agy-sheet:not([data-browser-occluder]), .browser-hole-ancestor, .browser-hole-opaque${sibEx}${dlgDescEx}, .agy-sheet[data-sheet-inset] [data-main-content-body], .agy-sheet [data-side-panel-body], [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane], [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane] > [data-pane-id], .agy-inset-shell > [data-split-root] > [data-split-sash], [data-has-browser-hole="true"]${sibEx}, [data-browser-hole]:not([data-browser-hole="false"]), .monaco-workbench, .monaco-workbench .monaco-grid-view, .monaco-workbench .monaco-split-view2 > .monaco-scrollable-element > .split-view-container > .split-view-view) {
+:where(#root, #root > div${sibEx}, #root > div > div${sibEx}, #root > div > div > div${sibEx}, .agy-shell, .agy-inset-shell, .agy-sheet:not([data-browser-occluder]), .browser-hole-ancestor, .browser-hole-opaque${sibEx}${dlgDescEx}, .agy-sheet[data-sheet-inset] [data-main-content-body], .agy-sheet [data-side-panel-body], [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane], [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane] > [data-pane-id], [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane] > [data-pane-id] > :first-child, [data-split-panes] .agy-sheet[data-sheet-inset] [data-testid="tiling-splitter"] > [data-splitter-band], .agy-inset-shell > [data-split-root] > [data-split-sash], [data-testid="window-controls-reserve"], [data-has-browser-hole="true"]${sibEx}, [data-browser-hole]:not([data-browser-hole="false"]), .monaco-workbench, .monaco-workbench .monaco-grid-view, .monaco-workbench .monaco-split-view2 > .monaco-scrollable-element > .split-view-container > .split-view-view) {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -2495,11 +2506,38 @@ html[data-ag-cs-style]:not([data-ag-cs-palette="host"]):not([data-prism-ignore])
   background-color: transparent !important;
   background-image: none !important;
 }
-:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(.agy-row-actions):is(:hover, :focus-visible, :has(:focus-visible)) > .min-w-0 {
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 98px), transparent calc(100% - 76px)) !important;
-  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 98px), transparent calc(100% - 76px)) !important;
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(.agy-row-actions) {
+  --prism-act-stop: 76px;
+  --prism-act-fade: 92px;
 }
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(.agy-row-status:not(:empty)),
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(.agy-row-actions > button:nth-child(2):last-child) {
+  --prism-act-stop: 50px;
+  --prism-act-fade: 66px;
+}
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(.agy-row-status:not(:empty)):has(.agy-row-actions > button:nth-child(2):last-child),
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(.agy-row-actions > button:only-child) {
+  --prism-act-stop: 26px;
+  --prism-act-fade: 42px;
+}
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(> [data-ag-quick-pin-actions-wrap="true"]),
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"])[data-ag-has-quick-pin="true"] {
+  --prism-act-stop: 2px !important;
+  --prism-act-fade: 16px !important;
+}
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]):has(.agy-row-actions):is(:hover, :focus-visible, :has(:focus-visible)) > .min-w-0 {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - var(--prism-act-fade, 92px)), transparent calc(100% - var(--prism-act-stop, 76px))) !important;
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - var(--prism-act-fade, 92px)), transparent calc(100% - var(--prism-act-stop, 76px))) !important;
+}
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-actions,
 .agy-row-actions { background: none !important; background-image: none !important; padding-left: 4px !important; }
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"]) .agy-row-actions::before,
+:is(.agy-sidebar-row, [data-testid="conversation-row-sidebar"]) .agy-row-shortcut-badge::before {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  background-image: none !important;
+}
 .agy-row-actions > button {
   color: var(--prism-fg-2) !important;
   background-color: var(--prism-surface-card) !important;
@@ -2581,7 +2619,7 @@ ${leftSbScope} :is([data-sidebar-section-drop-id], [data-index][style*="sticky"]
 :is(button[data-testid="project-header"]:is(:hover, :focus-visible), .group\\/header:hover button[data-testid="project-header"], [data-project-card="true"]:is(:hover, :focus-visible))::before {
   border-color: var(--prism-accent-border) !important;
 }
-${leftSbScope} .group\\/header > div.absolute > :is(button, a) {
+${leftSbScope} :is(.group\\/header > div.absolute > :is(button, a), [data-testid="project-header"] ~ div > :is(button, a), [data-testid="sidebar-plugins-section"] [data-testid*="collapse"]) {
   border-radius: var(--prism-r-xs) !important;
   color: var(--prism-fg-2) !important;
   background-color: var(--prism-proj-act-bg) !important;
@@ -2590,7 +2628,7 @@ ${leftSbScope} .group\\/header > div.absolute > :is(button, a) {
   -webkit-backdrop-filter: none !important;
   box-shadow: var(--prism-chip-shadow) !important;
 }
-${leftSbScope} .group\\/header > div.absolute > :is(button, a):is(:hover, :focus-visible) {
+${leftSbScope} :is(.group\\/header > div.absolute > :is(button, a), [data-testid="project-header"] ~ div > :is(button, a), [data-testid="sidebar-plugins-section"] [data-testid*="collapse"]):is(:hover, :focus-visible) {
   color: var(--prism-fg) !important;
   background-color: var(--prism-surface-popover) !important;
   border-color: var(--prism-border-sidebar-hover) !important;
@@ -2634,7 +2672,11 @@ ${rightPaneBeforeCss} {
   -webkit-backdrop-filter: var(--prism-right-pane-backdrop);
   box-shadow: inset 0 1px 0 var(--prism-specular-right-pane);
 }
-[data-testid="aux-pane-split"] :is([data-testid="conversation-view"], [data-main-content-header], [data-side-panel-strip], .agy-sheet [data-side-panel-body], [data-side-panel-body]) {
+[data-testid="aux-pane-split"] :is([data-testid="conversation-view"], [data-main-content-header], [data-main-content-header] > *, [class*="@container/titlebar"], [data-side-panel-strip], .agy-sheet [data-side-panel-body], [data-side-panel-body]) {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+html:is([data-ag-aux-panel-open="true"], [data-ag-browser-pane-open="true"], :root) :is(.agy-sheet:not([data-browser-occluder]), [data-testid="aux-pane-split"], [data-main-content-header], [data-main-content-header] > *, [class*="@container/titlebar"], [data-side-panel-strip], [data-side-panel-body][data-ag-aux-meter-host="true"], [data-side-panel-focus-scope][data-ag-aux-meter-host="true"], [data-aux-pane-focus-scope][data-ag-aux-meter-host="true"]):not([data-browser-occluder="true"])${notHole} {
   background-color: transparent !important;
   background-image: none !important;
 }
@@ -2837,7 +2879,7 @@ ${noCsCompPfx}:is([data-main-content-body], [data-testid="conversation-view"], [
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-${noCsCompPfx}#antigravity\\.agentSidePanelInputBox > :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"], div:first-child:has(~ .surface-composer-card):not(.surface-composer-card):not([data-testid*="attachment"]):not([data-testid*="chip"]):not([role="menu"]):not([role="listbox"])),
+${noCsCompPfx}#antigravity\\.agentSidePanelInputBox > :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"], div:first-child:has(~ .surface-composer-card):not(.surface-composer-card):not([data-testid*="attachment"]):not([data-testid*="chip"]):not([data-testid*="snow"]):not([data-testid*="frost"]):not([class*="snow"]):not([class*="frost"]):not(:has([data-testid*="snow"])):not(:has([data-testid*="frost"])):not(:has(canvas)):not([role="menu"]):not([role="listbox"])),
 ${noCsCompPfx}#antigravity\\.agentSidePanelInputBox :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"]),
 ${noCsCompPfx}[data-testid="agent-input-box"]:not(#antigravity\\.agentSidePanelInputBox):not(:has(#antigravity\\.agentSidePanelInputBox)) :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"]) {
   background: transparent !important;
@@ -2850,17 +2892,31 @@ ${noCsCompPfx}[data-testid="agent-input-box"]:not(#antigravity\\.agentSidePanelI
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-${noCsCompPfx}#antigravity\\.agentSidePanelInputBox :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"])::before,
-${noCsCompPfx}#antigravity\\.agentSidePanelInputBox :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"])::after,
-${noCsCompPfx}#antigravity\\.agentSidePanelInputBox > div:first-child:has(~ .surface-composer-card):not(.surface-composer-card):not([data-testid*="attachment"]):not([data-testid*="chip"])::before,
-${noCsCompPfx}#antigravity\\.agentSidePanelInputBox > div:first-child:has(~ .surface-composer-card):not(.surface-composer-card):not([data-testid*="attachment"]):not([data-testid*="chip"])::after,
-${noCsCompPfx}[data-testid="agent-input-box"]:not(#antigravity\\.agentSidePanelInputBox):not(:has(#antigravity\\.agentSidePanelInputBox)) :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"])::before,
-${noCsCompPfx}[data-testid="agent-input-box"]:not(#antigravity\\.agentSidePanelInputBox):not(:has(#antigravity\\.agentSidePanelInputBox)) :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"])::after {
+${noCsCompPfx}#antigravity\\.agentSidePanelInputBox :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"]):not([data-testid*="snow"]):not([data-testid*="frost"]):not([class*="snow"]):not([class*="frost"])::before,
+${noCsCompPfx}#antigravity\\.agentSidePanelInputBox :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"]):not([data-testid*="snow"]):not([data-testid*="frost"]):not([class*="snow"]):not([class*="frost"])::after,
+${noCsCompPfx}#antigravity\\.agentSidePanelInputBox > div:first-child:has(~ .surface-composer-card):not(.surface-composer-card):not([data-testid*="attachment"]):not([data-testid*="chip"]):not([data-testid*="snow"]):not([data-testid*="frost"]):not([class*="snow"]):not([class*="frost"]):not(:has([data-testid*="snow"])):not(:has([data-testid*="frost"])):not(:has(canvas))::before,
+${noCsCompPfx}#antigravity\\.agentSidePanelInputBox > div:first-child:has(~ .surface-composer-card):not(.surface-composer-card):not([data-testid*="attachment"]):not([data-testid*="chip"]):not([data-testid*="snow"]):not([data-testid*="frost"]):not([class*="snow"]):not([class*="frost"]):not(:has([data-testid*="snow"])):not(:has([data-testid*="frost"])):not(:has(canvas))::after,
+${noCsCompPfx}[data-testid="agent-input-box"]:not(#antigravity\\.agentSidePanelInputBox):not(:has(#antigravity\\.agentSidePanelInputBox)) :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"]):not([data-testid*="snow"]):not([data-testid*="frost"]):not([class*="snow"]):not([class*="frost"])::before,
+${noCsCompPfx}[data-testid="agent-input-box"]:not(#antigravity\\.agentSidePanelInputBox):not(:has(#antigravity\\.agentSidePanelInputBox)) :is(.surface-composer-card, .surface-composer, .agy-composer, [data-testid="agent-input-box"]):not([data-testid*="snow"]):not([data-testid*="frost"]):not([class*="snow"]):not([class*="frost"])::after {
   content: none !important;
   display: none !important;
 }
 ${noCsCompPfx}#antigravity\\.agentSidePanelInputBox > .surface-composer-card:not(:first-child) {
   border-top: 1px solid var(--prism-border-composer-divider, var(--prism-border-composer)) !important;
+}
+.agy-floating-composer-pill.surface-composer,
+.agy-floating-composer-expanded .surface-composer {
+  background-color: var(--prism-surface-composer) !important;
+  background-image: var(--prism-sheen-composer, none) !important;
+  backdrop-filter: var(--prism-composer-backdrop) !important;
+  -webkit-backdrop-filter: var(--prism-composer-backdrop) !important;
+  box-shadow: inset 0 1px 0 var(--prism-specular-composer), 0 0 0 1px var(--prism-border-composer, var(--prism-border-card)), var(--prism-shadow-composer, var(--prism-shadow-island)) !important;
+}
+.agy-floating-composer-pill.surface-composer > .surface-composer-card,
+.agy-floating-composer-expanded .surface-composer > .surface-composer-card {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
 }
 html[data-ag-cs-style][data-ag-cs-composer="on"] :is(body[data-agy-theme], body) .surface-composer-card {
   background-color: var(--prism-surface-composer) !important;
@@ -2894,6 +2950,19 @@ html[data-ag-cs-style][data-ag-cs-composer="on"] :is(body[data-agy-theme], body)
 [data-testid="browser-error-overlay"], .monaco-workbench .part.editor > .content, .monaco-workbench .editor-group-container, .monaco-workbench .part.panel, [data-testid="background-task-command"] {
   background-color: var(--prism-surface-editor) !important;
   backdrop-filter: none !important;
+}
+[data-side-panel-body] :is([data-testid*="csv"], [data-testid*="tsv"], [data-testid="table-viewer"], [data-testid="file-viewer-table"], [data-file-viewer="table"], .agy-csv-viewer, .agy-table-viewer) {
+  background-color: var(--prism-surface-editor) !important;
+  border-radius: var(--prism-r-ctl) !important;
+}
+[data-side-panel-body] :is([data-testid="svg-preview"], [data-testid="html-preview"], [data-testid="file-viewer-preview"], [data-file-viewer="svg"], [data-file-viewer="html"], iframe[src^="antigravity-file://"], iframe[src^="blob:"]) {
+  background-color: var(--prism-viewer-preview-bg) !important;
+  border: 1px solid var(--prism-border-right-pane) !important;
+  border-radius: var(--prism-r-ctl) !important;
+}
+[data-side-panel-body] :is([data-testid="file-tree-filter"], [data-testid="files-filter-input"]) {
+  background-color: var(--prism-surface-control) !important;
+  border-color: var(--prism-border-control, var(--prism-border-right-pane)) !important;
 }
 .monaco-editor, .monaco-editor .margin, .monaco-editor-background, .monaco-editor .view-lines, .xterm, .xterm .xterm-viewport, .xterm .xterm-screen {
   background-color: transparent !important;

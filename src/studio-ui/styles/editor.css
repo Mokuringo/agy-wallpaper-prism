@@ -687,6 +687,21 @@
   border-left: 1px solid var(--prism-border-hairline);
 }
 
+@media (min-width: 840px) {
+  .prism-ve-canvas-hint {
+    bottom: 84px;
+  }
+  .prism-ve-popout-shell .prism-ve-canvas-hint {
+    bottom: 8px;
+  }
+  .prism-ve-inspector-pane {
+    padding-bottom: 96px;
+  }
+  .prism-ve-popout-shell .prism-ve-inspector-pane {
+    padding-bottom: 24px;
+  }
+}
+
 .prism-ve-modal-body .prism-ve-inspector-pane {
   border-left: none;
 }
